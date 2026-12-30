@@ -39,6 +39,8 @@
    Gen1 needs the `armv7` zip, Gen2 the `aarch64` one.
 3. Add **steMPC** as an insert effect and get **BS-RoFormer SW** (350 MB) under **MODELS**.
 4. Restart once more to connect it to the sample pool.
+5. Load a sample into your project. steMPC lists what's in the project, not the files on your drives
+   ([list empty?](docs/manual.md#where-are-my-samples)).
 
 Playback stops during a split. Some models are non-commercial or state no license, so check before you release anything.
 

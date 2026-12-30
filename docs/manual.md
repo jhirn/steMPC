@@ -2,12 +2,28 @@
 
 ## TL;DR
 
+- steMPC lists the samples in the project you have open. It isn't a file browser. If the list is empty, see [Where are my samples?](#where-are-my-samples)
 - Pick a sample from the pool, choose stems, press SPLIT. The stems go into the pool and into `Samples/steMPC`.
 - Turning stems off doesn't make a split faster. A shorter sample does.
 - To put stems back together, tap MERGE under the pool.
 - WAV files up to 6 minutes. Playback stops during a split.
 - On a Gen1 MPC a split takes longer, and a download needs more free space than the model takes in the end. See [Gen1](#gen1).
 - If stems don't show up in the pool, restart the MPC and press ADD TO POOL.
+
+## Where are my samples?
+
+The list is MPC's sample pool: every sample in the project you have open, and nothing else. steMPC can't browse your drives. To split a file from a drive or
+an expansion, load it into the project first with MPC's own Browser, onto a pad for example. Something you just sampled is there already. The list updates by itself.
+
+If it's empty, look at the message under it:
+
+| It says | What to do |
+|---|---|
+| No samples in pool | The project has no samples yet. Load or record one |
+| Restart MPC | steMPC isn't connected to the pool. Check that **Unverified Controller Scripts** is on in **Preferences > Enhancements**, then turn the MPC off and on. This is needed once after installing |
+| Reading the sample pool | Wait a few seconds |
+
+If the list still doesn't match the project after that, [open an issue](https://github.com/jhirn/steMPC/issues) with the message you see, your MPC model and its MPC OS version.
 
 ## Stems
 
