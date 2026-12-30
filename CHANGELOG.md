@@ -7,9 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 
 ## [0.3.0] - 2026-12-29
 
-**steMPC now runs on Gen1 MPCs, and that's thanks to @anthonytheinventor.** They wrote a new engine from scratch for the older processor, over 6 times as fast there as the one
-Gen2 uses, got every model we offer running on it in a fraction of the memory, and tested it on their own MPC One+. All of it came as
-[one pull request](https://github.com/jhirn/steMPC/pull/1). Thank you!
+**steMPC now runs on Gen1 MPCs, and that's thanks to @anthonytheinventor.** They wrote a new engine from scratch for the older processor, over 6 times as fast there as the one Gen2 uses, got every model we offer running on it in a fraction of the memory, and tested it on their own MPC One+. All of it came as [one pull request](https://github.com/jhirn/steMPC/pull/1). Thank you!
 
 If you have a Gen1 MPC (One, One+, Live, Live II, X, Key or Force), **[read this first](https://github.com/jhirn/steMPC/blob/v0.3.0/docs/gen1.md)**:
 
