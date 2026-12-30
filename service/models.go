@@ -106,9 +106,20 @@ func (m model) download(ctx context.Context, dir string, progress func(s step, d
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	part := m.path(dir) + ".part"
+	part, checked := m.path(dir)+".part", m.path(dir)+".gen1"
+	convert := func() error {
+		return m.toEight(ctx, checked, m.path(dir), func(p float64) { progress(converting, p) })
+	}
 	var have int64
-	if st, err := os.Stat(part); err == nil {
+	done := false // a checked download that only has to be converted
+	if st, err := os.Stat(checked); err == nil && m.Eight > 0 {
+		if done = st.Size() == m.Size; done {
+			have = m.Size
+		} else {
+			os.Remove(checked)
+		}
+	}
+	if st, err := os.Stat(part); err == nil && !done {
 		have = st.Size()
 	}
 	if have > m.Size {
@@ -118,6 +129,9 @@ func (m model) download(ctx context.Context, dir string, progress func(s step, d
 	var fs syscall.Statfs_t
 	if syscall.Statfs(dir, &fs) == nil && int64(fs.Bavail)*int64(fs.Bsize) < m.Size-have+m.Eight+(50<<20) {
 		return fmt.Errorf("not enough space: %d MB needed", (m.Size-have+m.Eight)>>20)
+	}
+	if done {
+		return convert()
 	}
 	for try := 0; have < m.Size; try++ {
 		n, err := m.fetch(ctx, part, have, func(n int64) { progress(fetching, float64(n)/float64(m.Size)) })
@@ -154,7 +168,11 @@ func (m model) download(ctx context.Context, dir string, progress func(s step, d
 		return err
 	}
 	if m.Eight > 0 {
-		return m.toEight(ctx, part, m.path(dir), func(p float64) { progress(converting, p) })
+		// under a name of its own: its checksum is another one now, so a conversion that was broken off has to skip that check
+		if err := os.Rename(part, checked); err != nil {
+			return err
+		}
+		return convert()
 	}
 	return os.Rename(part, m.path(dir))
 }

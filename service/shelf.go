@@ -85,12 +85,17 @@ func (s *service) isIn(m model, dir string) bool {
 }
 
 func (s *service) partIn(m model, dir string) bool {
-	if s.snap != nil {
-		_, ok := s.snap.size[m.path(dir)+".part"]
-		return ok
+	for _, e := range []string{".part", ".gen1"} { // .gen1: downloaded, but not converted yet
+		p := m.path(dir) + e
+		if s.snap != nil {
+			if _, ok := s.snap.size[p]; ok {
+				return true
+			}
+		} else if _, err := os.Stat(p); err == nil {
+			return true
+		}
 	}
-	_, err := os.Stat(m.path(dir) + ".part")
-	return err == nil
+	return false
 }
 
 // shelves are all the places a model can be. The plugin's own drive may have a folder too, from when steMPC was on another.
@@ -244,7 +249,7 @@ func (s *service) discard(what string) {
 	}
 	s.sure = false
 	p := m.path(s.home(m))
-	for _, p := range []string{p, p + ".part", p + ".new"} {
+	for _, p := range []string{p, p + ".part", p + ".gen1", p + ".new"} {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			s.dlText = err.Error()
 			return

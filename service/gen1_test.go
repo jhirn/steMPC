@@ -149,13 +149,13 @@ func TestDownloadGen1(t *testing.T) {
 	}
 	m := model{ID: "m-8bit", URL: srv.URL, SHA256: sum, Size: int64(len(body)), Eight: 5, engine: filepath.Join(d, "bs_roformer-cli")}
 	cli("echo half > \"$3\"; echo 'no good'; exit 1\n")
-	if err := m.download(context.Background(), dir, func(step, float64) {}); err == nil || !strings.Contains(err.Error(), "no good") || m.installed(dir) || left() != "m-8bit.gguf.part" {
+	if err := m.download(context.Background(), dir, func(step, float64) {}); err == nil || !strings.Contains(err.Error(), "no good") || m.installed(dir) || left() != "m-8bit.gguf.gen1" {
 		t.Fatal(err, left())
 	}
 	ctx, stop := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer stop()
 	cli("echo half > \"$3\"; exec sleep 30\n")
-	if err := m.download(ctx, dir, func(step, float64) {}); err != ctx.Err() || err == nil || left() != "m-8bit.gguf.part" {
+	if err := m.download(ctx, dir, func(step, float64) {}); err != ctx.Err() || err == nil || left() != "m-8bit.gguf.gen1" {
 		t.Fatal(err, left())
 	}
 	cli("[ \"$1\" = -make ] && cmp -s \"$2\" \"" + src + "\" && echo four > \"$3\" && printf ' 40 %%\\r100 %%\\r'\n")
@@ -284,5 +284,62 @@ func TestBar(t *testing.T) {
 	s.publish()
 	if !s.says("act=busy") {
 		t.Error(s.last)
+	}
+}
+
+// A conversion that was broken off goes on from the checked download: nothing is fetched again. Most models come as BF16, so that file
+// no longer has the checksum of the download.
+func TestResumeConversion(t *testing.T) {
+	asGen1(t)
+	body, asked := testGGUF("mel_band_roformer", 1, ggmlBF16, 5000), 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { asked++; w.Write(body) }))
+	defer srv.Close()
+	d := t.TempDir()
+	src, eng := filepath.Join(d, "src"), filepath.Join(d, "bs_roformer-cli")
+	os.WriteFile(src, body, 0644)
+	sum, _ := fileSHA(src, func(int64) {})
+	s := &service{dir: d, shelf: shelf{models: []model{{ID: "m-8bit", URL: srv.URL, SHA256: sum, Size: int64(len(body)), Eight: 5, engine: eng}}}}
+	m := s.models[0]
+	stopped := func() {
+		t.Helper()
+		os.WriteFile(eng, []byte("#!/bin/sh\nexec sleep 30\n"), 0755)
+		ctx, stop := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		defer stop()
+		if err := m.download(ctx, s.modelDir(), func(step, float64) {}); err != ctx.Err() || err == nil {
+			t.Fatal(err)
+		}
+		for _, snap := range []*snapshot{nil, s.takeSnapshot()} {
+			if s.snap = snap; s.action(m) != "part" {
+				t.Error("no way to resume", s.action(m), snap != nil)
+			}
+		}
+		s.snap = nil
+	}
+	stopped()
+	stopped() // also the second time
+	works := func() { os.WriteFile(eng, []byte("#!/bin/sh\necho four > \"$3\"\n"), 0755) }
+	works()
+	if err := m.download(context.Background(), s.modelDir(), func(at step, _ float64) {
+		if at != converting {
+			t.Error("does more than convert", at)
+		}
+	}); err != nil || !m.installed(s.modelDir()) || asked != 1 {
+		t.Fatal(err, "asked", asked)
+	}
+	if l, _ := os.ReadDir(s.modelDir()); len(l) != 1 {
+		t.Error("left behind", l)
+	}
+	os.Remove(m.path(s.modelDir()))
+	stopped()
+	s.look = m.ID
+	s.discard("remove")
+	s.discard("delete")
+	if l, _ := filepath.Glob(filepath.Join(s.modelDir(), "*.gguf*")); len(l) != 0 {
+		t.Error("discarding leaves", l)
+	}
+	works()
+	os.WriteFile(m.path(s.modelDir())+".gen1", []byte("x"), 0644) // not a whole one
+	if err := m.download(context.Background(), s.modelDir(), func(step, float64) {}); err != nil || !m.installed(s.modelDir()) {
+		t.Error(err)
 	}
 }

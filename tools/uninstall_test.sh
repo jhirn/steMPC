@@ -8,7 +8,7 @@ printf '<?xml version="1.0" encoding="UTF-8"?>\n\n<PROPERTIES>\n  <VALUE name="p
 P="$T/synths/jhirn - VST - steMPC"
 sh install.sh -y -n -t "$T/synths" >/dev/null
 mkdir -p "$P/models"; echo m > "$P/models/a.gguf"; echo s > "$P/models/settings"
-echo m > "$T/media/My Card/steMPC Models/b.gguf"; echo m > "$T/media/My Card/steMPC Models/c.gguf.part"
+echo m > "$T/media/My Card/steMPC Models/b.gguf"; echo m > "$T/media/My Card/steMPC Models/c.gguf.part"; echo m > "$T/media/My Card/steMPC Models/e.gguf.gen1"
 echo mine > "$T/media/Other/steMPC Models/notes.txt"; echo m > "$T/media/Other/steMPC Models/d.gguf"
 for f in stempc.lua stempc.ini pool-job; do echo x > "$T/nvme/MPC Documents/Devices/steMPC/$f"; done
 echo stem > "$T/nvme/Samples/steMPC/x.wav"
