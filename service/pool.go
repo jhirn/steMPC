@@ -228,7 +228,7 @@ func (s *service) locate(p poolSample, found func(path string)) {
 	}
 	go func() {
 		start := time.Now()
-		path := findFile(p, places, s.drives())
+		path := findFile(p, places, s.drives(), false)
 		log.Printf("looked for a pool sample's file for %.1f s, found: %v", time.Since(start).Seconds(), path != "")
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -343,7 +343,8 @@ const driveTime = 10 * time.Second
 
 // findFile looks for a sample's file by name and length: in the given places, in each drive's Samples and MPC Documents
 // (saved projects) folders, then in the rest of the drives. It stops at the first match.
-func findFile(want poolSample, places, drives []string) (found string) {
+// With own, a project's copy or a temporary file doesn't count.
+func findFile(want poolSample, places, drives []string, own bool) (found string) {
 	if want.frames == 0 {
 		return ""
 	}
@@ -356,7 +357,7 @@ func findFile(want poolSample, places, drives []string) (found string) {
 			case err != nil:
 				return nil
 			case e.IsDir():
-				if p != root && (strings.HasPrefix(e.Name(), ".") || skip[e.Name()] && filepath.Dir(p) == root) {
+				if p != root && (strings.HasPrefix(e.Name(), ".") || skip[e.Name()] && filepath.Dir(p) == root || own && inProject(p+"/")) {
 					return filepath.SkipDir
 				}
 				return nil
@@ -394,6 +395,11 @@ func findFile(want poolSample, places, drives []string) (found string) {
 	return
 }
 
+// inProject is whether a file belongs to a project, or is there only until one is saved.
+func inProject(path string) bool {
+	return strings.Contains(path, "Data]/") || strings.Contains(path, "/Temporary Files/")
+}
+
 // stemsFolder is where a sample's stems are saved: on its own drive, not beside it, since that may be a project's folder,
 // which belongs to MPC.
 func stemsFolder(sample string, drives []string) string {
@@ -405,16 +411,16 @@ func stemsFolder(sample string, drives []string) string {
 	return filepath.Join(filepath.Dir(sample), "steMPC")
 }
 
-func (s *service) poolTitle() string {
+func (s *service) poolTitle() (title, hint string) {
 	switch {
 	case s.link < 0:
-		return "Restart MPC to see samples"
+		return "Restart MPC to see your samples", "Unverified Controller Scripts has to be on in Preferences > Enhancements"
 	case s.link == 0:
-		return "Reading the sample pool"
+		return "Reading the sample pool", ""
 	case len(s.pool) == 0:
-		return "No samples in pool. Add one."
+		return "No samples in this project yet", "Load one with MPC's Browser and it shows up here"
 	}
-	return ""
+	return "", ""
 }
 
 // natLess sorts "take 2" before "take 10".

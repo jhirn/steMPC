@@ -1,6 +1,7 @@
 package main
 
-// Merging: stems of one sample, added up into a new one. The MERGE button turns the pool's list into one to pick them from.
+// What the MERGE and REMOVE buttons do: they turn the pool's list into one to pick from. Merging adds up stems of one sample into a new
+// one, see doMerge. Removing takes samples out of the project, see doUnpool.
 
 import (
 	"context"
@@ -12,9 +13,16 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
-const maxPicks = maxStems // the picked ones are shown in the boxes of a model's stems
+// the modes, as the plugin knows them too
+const (
+	merging   = "merge"
+	unpooling = "unpool" // "delete" is about a model
+)
+
+const maxPicks = maxStems // when merging: the picked ones are shown in the boxes of a model's stems
 
 func (s *service) picked(p poolSample) bool { return slices.Contains(s.picks, p.name) }
 
@@ -28,27 +36,31 @@ func (s *service) canMerge(n node) bool {
 	return i < 0 || p.frames == s.pool[i].frames && p.from == s.pool[i].from && filepath.Dir(p.path) == filepath.Dir(s.pool[i].path)
 }
 
-// mark is what the list shows on a row while merging: nothing, a box, a ticked box, or a row that can't be picked.
+// mark is what the list shows on a row in a mode: nothing, a box, a ticked box, or a row that can't be picked.
 func (s *service) mark(n node) int {
 	switch {
-	case !s.merging:
+	case s.mode == "":
 		return 0
 	case s.picked(s.pool[n.at]):
 		return 2
-	case s.canMerge(n):
+	case s.mode == unpooling || s.canMerge(n):
 		return 1
 	}
 	return 3
 }
 
-// setMerging starts or leaves merging. A stem that is picked for a split is the first one to merge.
-func (s *service) setMerging(on bool) {
-	s.merging, s.picks = on, nil
+// setMode starts a mode, or leaves it when it is on. A stem that is picked for a split is the first one to merge.
+func (s *service) setMode(m string) {
+	if m == s.mode {
+		m = ""
+	}
+	s.mode, s.picks, s.asked = m, nil, time.Time{}
+	s.seeking = nil
 	s.again()
 	if s.phase == "error" {
 		s.settle()
 	}
-	if !on {
+	if m != merging {
 		return
 	}
 	for _, n := range s.tree() {
@@ -59,14 +71,25 @@ func (s *service) setMerging(on bool) {
 	}
 }
 
-// pickToMerge picks a row, or lets go of it.
-func (s *service) pickToMerge(n node, to string) {
+// tick picks a row, or lets go of it.
+func (s *service) tick(n node, to string) {
 	p := s.pool[n.at]
+	s.asked = time.Time{}
 	switch {
 	case s.picked(p):
 		s.picks = slices.DeleteFunc(s.picks, func(x string) bool { return x == p.name })
 		s.previews++
 		s.preview = 0
+	case s.mode == unpooling:
+		if s.Audition && to != "" {
+			s.play(n.at, to)
+		}
+		s.settle()
+		s.canUnpool(p, func() {
+			if !s.picked(p) {
+				s.picks, s.asked = append(s.picks, p.name), time.Time{}
+			}
+		})
 	case s.canMerge(n):
 		s.picks = append(s.picks, p.name)
 		if s.Audition && to != "" {
@@ -80,16 +103,20 @@ func (s *service) pickToMerge(n node, to string) {
 	}
 }
 
-// dropPicks lets go of picked stems that are folded away or no longer in the project.
+// dropPicks lets go of picked samples that are folded away or no longer in the project.
 func (s *service) dropPicks() {
 	if len(s.picks) == 0 {
 		return
 	}
 	there := map[string]bool{}
 	for _, n := range s.tree() {
-		there[s.pool[n.at].name] = n.deep > 0
+		there[s.pool[n.at].name] = n.deep > 0 || s.mode == unpooling
 	}
+	before := len(s.picks)
 	s.picks = slices.DeleteFunc(s.picks, func(x string) bool { return !there[x] })
+	if len(s.picks) != before {
+		s.asked = time.Time{} // it was about other samples
+	}
 }
 
 // mergePhase is what the screen shows while merging.
@@ -234,7 +261,7 @@ func (s *service) doMerge(ctx context.Context) error {
 	}
 	_, there := inPool[f.Name]
 	s.mu.Lock()
-	s.merging, s.picks = false, nil
+	s.mode, s.picks = "", nil
 	if there {
 		s.focus = f.Name
 		s.phase, s.status, s.detail, s.prog = "done", "Already in the pool", "", 1

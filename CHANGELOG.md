@@ -5,20 +5,36 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+**steMPC now runs on Gen1 MPCs, and that's thanks to @anthonytheinventor.** They wrote a new engine from scratch for the older processor, over 6 times as fast there as the one
+Gen2 uses, got every model we offer running on it in a fraction of the memory, and tested it on their own MPC One+. All of it came as
+[one pull request](https://github.com/jhirn/steMPC/pull/1). Thank you!
+
+If you have a Gen1 MPC (One, One+, Live, Live II, X, Key or Force), **[read this first](https://github.com/jhirn/steMPC/blob/v0.3.0/docs/gen1.md)**:
+
+- It's a lot slower than Gen2. A 15-second sample takes about 3 min 15 s with 6 stems.
+- It has only been tested on a One+.
+- A download needs more free space than the model takes in the end, up to 743 MB.
+- Take the zip that ends in `armv7`. The one that ends in `aarch64` is for Gen2.
+
+Also new: you can merge stems, and clear samples you don't need out of the pool.
+
 ### Added
 
-- MERGE: pick two or more stems of a sample and get them back as one, like everything except the drums. The originals stay.
-- Gen1 (32-bit) MPCs, in a zip of their own (`-mpc-armv7.zip`): the same models in smaller 8-bit versions,
-  on a new engine written for their processor. A 15-second sample takes about 3 min 15 s with 6 stems on an MPC One+.
-  By [anthonytheinventor](https://github.com/anthonytheinventor). MODELS shows the size of the download and of the converted model, and how much free space it needs.
-- The model list shows a bar while a model downloads, and the bar also moves while the download is checked and, on Gen1, converted.
+- Gen1 support, by @anthonytheinventor. The models are converted on the MPC to a version about half the size, and MODELS shows both sizes and how much free space a download needs.
+- [MERGE](https://github.com/jhirn/steMPC/blob/v0.3.0/docs/manual.md#merging-stems): pick two or more stems of a sample and get them back as one, like everything except the drums. The originals stay.
+- [REMOVE](https://github.com/jhirn/steMPC/blob/v0.3.0/docs/manual.md#removing-samples): pick samples and stems to take out of the project's pool. Files on your drives are never deleted, and a sample that has no file outside the project can't be picked.
+- The model list shows a bar while a model downloads, and the bar also moves while the download is checked and, on Gen1, converted. (@anthonytheinventor)
 
 ### Changed
 
-- The stems are saved one at a time, so a long sample needs less memory at the end.
-- A split says before it starts when there isn't enough space for its working files.
+- The stems are saved one at a time, so a long sample needs less memory at the end. (@anthonytheinventor)
+- A split says before it starts when there isn't enough space for its working files. (@anthonytheinventor)
 - When a download can't start or fails, the model list says why. It only said "Try again".
 - The message about too little space for a download gives the right number, and how much is free.
+- An empty sample list says in the middle of the screen what to do.
+- The manual explains [what the sample list shows](https://github.com/jhirn/steMPC/blob/v0.3.0/docs/manual.md#where-are-my-samples), and what to do when it's empty.
 
 ## [0.2.0] - 2026-12-28
 

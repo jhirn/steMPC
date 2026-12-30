@@ -5,7 +5,7 @@
 - steMPC lists the samples in the project you have open. It isn't a file browser. If the list is empty, see [Where are my samples?](#where-are-my-samples)
 - Pick a sample from the pool, choose stems, press SPLIT. The stems go into the pool and into `Samples/steMPC`.
 - Turning stems off doesn't make a split faster. A shorter sample does.
-- To put stems back together, tap MERGE under the pool.
+- To put stems back together, tap MERGE under the pool. To take samples out of the project, tap REMOVE.
 - WAV files up to 6 minutes. Playback stops during a split.
 - On a Gen1 MPC a split takes longer, and a download needs more free space than the model takes in the end. See [Gen1](#gen1).
 - If stems don't show up in the pool, restart the MPC and press ADD TO POOL.
@@ -15,12 +15,12 @@
 The list is MPC's sample pool: every sample in the project you have open, and nothing else. steMPC can't browse your drives. To split a file from a drive or
 an expansion, load it into the project first with MPC's own Browser, onto a pad for example. Something you just sampled is there already. The list updates by itself.
 
-If it's empty, look at the message under it:
+If it's empty, look at the message in it:
 
 | It says | What to do |
 |---|---|
-| No samples in pool | The project has no samples yet. Load or record one |
-| Restart MPC | steMPC isn't connected to the pool. Check that **Unverified Controller Scripts** is on in **Preferences > Enhancements**, then turn the MPC off and on. This is needed once after installing |
+| No samples in this project yet | The project has no samples yet. Load or record one |
+| Restart MPC to see your samples | steMPC isn't connected to the pool. Check that **Unverified Controller Scripts** is on in **Preferences > Enhancements**, then turn the MPC off and on. This is needed once after installing |
 | Reading the sample pool | Wait a few seconds |
 
 If the list still doesn't match the project after that, [open an issue](https://github.com/jhirn/steMPC/issues) with the message you see, your MPC model and its MPC OS version.
@@ -33,6 +33,8 @@ If the list still doesn't match the project after that, [open an issue](https://
 - They are 24-bit, 44.1 kHz WAV files. Copies stay in `Samples/steMPC` on the drive the sample is on. The original is never changed.
 - Silent stems are left out, and the screen says which.
 - Every split takes the same time, however many stems are on.
+- Stems are listed under their sample by name. If you rename a stem in MPC it moves to the top level, and if you rename the sample, all its stems do. Give them their old names
+  and they go back.
 - AUDITION plays the first minute of a sample, through the track steMPC is on. Tap again to stop.
 
 ## Merging stems
@@ -44,6 +46,17 @@ MERGE, under the pool, puts stems back together. For a loop without its drums, s
 - The new stem is named after what's in it, "Night Drive Bass + Other (BS-RoFormer SW)", or "(Merged)" when the stems come from different models. The stems you merged stay in the pool.
 - If the sum would clip, it's turned down just enough to fit.
 - Tap MERGE under the pool again to go back to splitting.
+
+## Removing samples
+
+REMOVE, under the pool, takes samples and stems out of the project. Tap it, tick what should go, press the big REMOVE button and then YES.
+
+- Files on your drives are never deleted. You can load a sample again with MPC's Browser, and SPLIT brings stems back from `Samples/steMPC` without splitting again.
+- A sample that is only in this project can't be picked, since it would be lost. That's something you recorded and didn't save as a sample. Saving the project isn't enough,
+  because MPC may drop its copy the next time you save.
+- steMPC finds a file by its name and length. If you changed how a sample sounds but not how long it is, save it under another name first.
+- Pads that use a sample you remove go silent. steMPC doesn't check for that.
+- Playback stops when you remove something.
 
 ## Models
 
@@ -90,23 +103,8 @@ there as PyTorch files, which it can't read.
 
 ## Gen1
 
-The Gen1 MPCs are the One, One+, Live, Live II, X, Key and Force. steMPC has its own engine for them. It has been tested on the One+.
-
-- **It's slower.** On a One+, a 15-second sample takes about 3 min 15 s with BS-RoFormer SW.
-- **Models are converted after the download**, to a version about half the size. You do this once for each model. Checking and converting the largest
-  ones takes about a minute and a half. If you cancel then, **Resume** goes on from the finished download.
-- **A download needs more free space than the model takes in the end**, because the download and the converted model are both there for a while:
-
-| Model | Download | Converted | Free space needed |
-|---|---|---|---|
-| BS-RoFormer Vocals | 102 MB | 53 MB | 208 MB |
-| BS-RoFormer SW | 350 MB | 179 MB | 582 MB |
-| The largest, like Denoise | 457 MB | 233 MB | 743 MB |
-
-The Size column in MODELS shows both, as "457/233 MB", until you have the model. Its page says how much free space it needs.
-
-Converted models have "8-bit" in their name, and so do their stems. A Gen2 MPC can't use them, so on a card that you move between the two,
-each uses its own.
+steMPC works the same on a Gen1 MPC, but takes longer, and a download needs more free space than the model takes in the end. The Size column in MODELS shows both sizes, as
+"457/233 MB", until you have the model, and its page says how much free space it needs. Read [Gen1](gen1.md) before you install.
 
 ## Limits
 
@@ -122,6 +120,7 @@ each uses its own.
 | Restart MPC once | Check **Unverified Controller Scripts** (step 1 of [Install](../README.md#install)), then restart the MPC |
 | N stems saved, not in the pool yet | The split worked. Press ADD TO POOL, after a restart if it asks for one |
 | No file found for a sample | Save the project in MPC, then pick it again. steMPC finds a sample by its name, and doesn't search the big `Expansions` libraries |
+| Only in this project | Save the sample from MPC's sample editor first, then pick it again |
 | Stop playback first | Stop the sequence and press TRY AGAIN |
 | Not enough free memory | Close other plugins or use a shorter sample |
 | N MB needed, N MB free | Make room, or choose another drive with **Download to** |

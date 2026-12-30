@@ -103,7 +103,7 @@ func TestMerge(t *testing.T) {
 	size(7)
 
 	s.command("merge")
-	state("phase=empty", "status=Pick stems to merge", "merge=on", "opt1=")
+	state("phase=empty", "status=Pick stems to merge", "merge=merge", "opt1=")
 	s.command(at("My Beat")) // not a stem
 	s.command("start")
 	if len(s.picks) != 0 || s.cancel != nil || s.name != "My Beat" {
@@ -127,7 +127,7 @@ func TestMerge(t *testing.T) {
 	s.waitPhase(t, "done")
 	name := "My Beat Bass + Other (BS-RoFormer SW)"
 	file := filepath.Join(music, "Samples", "steMPC", "My Beat", name+".wav")
-	if s.status != "1 stem added to the pool" || s.merging || s.focus != name {
+	if s.status != "1 stem added to the pool" || s.mode != "" || s.focus != name {
 		t.Fatal(s.status, s.detail, s.focus)
 	}
 	size(8)
@@ -185,7 +185,7 @@ func TestMerge(t *testing.T) {
 	os.Remove(filepath.Join(filepath.Dir(file), other+".wav"))
 	s.command("start")
 	s.waitPhase(t, "error")
-	state("phase=error", "merge=on")
+	state("phase=error", "merge=merge")
 	s.command(at(other))
 	state("phase=empty", "status=Pick one more")
 }
@@ -201,7 +201,7 @@ func TestCanMerge(t *testing.T) {
 		{name: "B", frames: 10},
 		{name: "B Bass (M)", frames: 10, path: "/s/B/1.wav", stem: "Bass", from: "B"},
 		{name: "C Bass (M)", frames: 10, path: "/s/C/1.wav", stem: "Bass", from: "C"}, // its sample is gone
-	}, merging: true}
+	}, mode: merging}
 	marks := func(want string) {
 		t.Helper()
 		got := ""
@@ -215,6 +215,6 @@ func TestCanMerge(t *testing.T) {
 	marks("311111313")
 	s.picks = []string{"A Bass (M)"}
 	marks("323133333")
-	s.merging = false
+	s.mode = ""
 	marks("000000000")
 }

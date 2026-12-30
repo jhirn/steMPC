@@ -31,19 +31,19 @@
 #define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
 
 enum { T_STATUS, T_DETAIL, T_PATH, T_UMODEL, T_DLTEXT, T_SUSE, T_SCOUNT, T_SUSED, T_SFREE, T_DNAME, T_DABOUT,
-       T_DSTEMS, T_DSIZE, T_DLICENCE, T_DNOTE, T_DBY, T_DLINK, T_STORE, T_DSTORE, T_COUNT };
+       T_DSTEMS, T_DSIZE, T_DLICENCE, T_DNOTE, T_DBY, T_DLINK, T_STORE, T_DSTORE, T_HINT, T_COUNT };
 static const char *TEXTS[T_COUNT] = {"status", "detail", "path", "umodel", "dltext", "suse", "scount", "sused", "sfree", "dname",
-                                     "dabout", "dstems", "dsize", "dlicence", "dnote", "dby", "dlink", "store", "dstore"};
+                                     "dabout", "dstems", "dsize", "dlicence", "dnote", "dby", "dlink", "store", "dstore", "hint"};
 
 /* parameters that show one of a few things; the service sends the word */
 enum { E_PHASE, E_MVIEW, E_ACT, E_AUDITION, E_MERGE, E_COUNT };
 static const char *ENUMS[E_COUNT] = {"phase", "mview", "act", "audition", "merge"};
-static const char *WORDS[E_COUNT][9] = {
-    {"model", "empty", "ready", "work", "done", "saved", "error", "mready", "mwork"},
+static const char *WORDS[E_COUNT][12] = {
+    {"model", "empty", "ready", "work", "done", "saved", "error", "mready", "mwork", "dready", "dsure"},
     {"list", "detail"},
     {"hidden", "none", "part", "busy", "installed", "used", "sure", "loading", "failed"},
     {"off", "on"},
-    {"off", "on"},
+    {"off", "merge", "unpool"},
 };
 
 /* The two lists. The service sends all the rows; which of them are on the screen is decided here, so that scrolling is quick.
@@ -264,7 +264,7 @@ static void follow_preview(st_t *s, const view_t *v, int *was) {
 }
 
 /* the pool's cells: name, picture, name of a stem under its sample, fold (0 none, 1 closed, 2 open), length, name of a stem
- * under a stem, and while merging: 1 can be picked, 2 is picked, 3 can't be */
+ * under a stem, and to merge or remove: 1 can be picked, 2 is picked, 3 can't be */
 static const char *pool_cell(const view_t *v, int i, int c) {
     return i < v->n[L_POOL] && v->row[L_POOL][i].cell[c] ? v->row[L_POOL][i].cell[c] : "";
 }
@@ -479,7 +479,7 @@ static void set_param(void *inst, const char *key, const char *val) {
         else if (group >= 0) snprintf(c, sizeof c, "group %d", i + 1);
         else if (i < OPTS) snprintf(c, sizeof c, "opt %d", i + 1);
         else if (i == OPTS) snprintf(c, sizeof c, "audition %s", s->id);
-        else strcpy(c, "merge");
+        else strcpy(c, i == OPTS + 1 ? "merge" : "unpool");
         send_cmd(s, c);
         return;
     }
@@ -513,7 +513,9 @@ static int get_param(void *inst, const char *key, char *b, int n) {
     } else {
         if (!strcmp(key, "aud_1")) t = "AUDITION";
         if (!strcmp(key, "mrg_1")) t = "MERGE";
-        if (!strcmp(key, "mrg_1_on")) r = snprintf(b, n, "%d", v->e[E_MERGE]);
+        if (!strcmp(key, "mrg_1_on")) r = snprintf(b, n, "%d", v->e[E_MERGE] == 1);
+        if (!strcmp(key, "del_1")) t = "REMOVE";
+        if (!strcmp(key, "del_1_on")) r = snprintf(b, n, "%d", v->e[E_MERGE] == 2);
         if (!strcmp(key, "aud_1_on")) r = snprintf(b, n, "%d", v->e[E_AUDITION]);
         for (i = 0; i < T_COUNT; i++) if (!strcmp(key, TEXTS[i])) t = v->text[i];
         for (i = 0; i < E_COUNT; i++) if (!strcmp(key, ENUMS[i])) r = snprintf(b, n, "%d", v->e[i]);

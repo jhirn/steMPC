@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -36,8 +37,10 @@ type service struct {
 	sample   string // the picked sample's file
 	name     string // and its name in the pool
 	info     wavInfo
-	merging  bool     // the list is there to pick stems to merge
-	picks    []string // their names
+	mode     string          // what the list is there to pick for: "" a split, merging or removing
+	picks    []string        // the names of what is picked to merge or remove
+	asked    time.Time       // when it asked whether to remove them; zero: it hasn't
+	seeking  map[string]bool // samples to remove whose files are looked for
 	cancel   context.CancelFunc
 	preview  int // number of the last preview, for playTo; 0 = stopped
 	previews int
@@ -101,18 +104,27 @@ func (s *service) publish() {
 	if phase == "ready" && s.tooDeep() {
 		phase, status = "empty", "Already split twice"
 	}
-	if s.merging {
+	detail := s.detail
+	switch s.mode {
+	case merging:
 		phase, status = s.mergePhase()
+	case unpooling:
+		phase, status, detail = s.unpoolPhase()
 	}
-	put("merge", map[bool]string{true: "on", false: "off"}[s.merging])
+	put("merge", cmp.Or(s.mode, "off"))
 	put("phase", phase)
 	put("status", status)
-	put("detail", s.detail)
+	put("detail", detail)
 	put("progress", fmt.Sprintf("%.3f", s.prog))
 	put("preview", strconv.Itoa(s.preview))
 	put("playto", s.playTo)
 	s.putModels(put, &o)
-	put("path", s.poolTitle())
+	title, hint := s.poolTitle()
+	if len(s.pool) > 0 { // it is written over the empty list
+		title, hint = "", ""
+	}
+	put("path", title)
+	put("hint", hint)
 	put("show", s.focus)
 	put("audition", map[bool]string{true: "on", false: "off"}[s.Audition])
 	put("msort", strconv.Itoa(s.ModelSort))
@@ -122,9 +134,9 @@ func (s *service) publish() {
 		var at [maxDeep + 1]string // the screen has a text for each level
 		at[t.deep] = p.name
 		on, mark := p.name == s.name, s.mark(t)
-		if s.merging {
+		if s.mode != "" {
 			on = mark == 2
-			if t.deep > 0 {
+			if t.deep > 0 || s.mode == unpooling {
 				t.fold = 0 // its box is there
 			}
 		}
@@ -178,6 +190,7 @@ func (s *service) command(c string) {
 			return
 		}
 	case "cancel":
+		s.asked = time.Time{}
 		if s.cancel != nil {
 			s.cancel()
 			if !s.dlBusy {
@@ -195,12 +208,12 @@ func (s *service) command(c string) {
 		if n < 1 || n > len(t) {
 			return
 		}
-		if s.merging {
+		if s.mode != "" {
 			to := ""
 			if len(f) > 2 {
 				to = f[2]
 			}
-			s.pickToMerge(t[n-1], to)
+			s.tick(t[n-1], to)
 			return
 		}
 		i := t[n-1].at
@@ -217,11 +230,11 @@ func (s *service) command(c string) {
 		} else if i := slices.IndexFunc(s.pool, func(p poolSample) bool { return p.name == s.name }); i >= 0 {
 			s.play(i, arg)
 		}
-	case "merge":
-		s.setMerging(!s.merging)
+	case merging, unpooling:
+		s.setMode(f[0])
 	case "opt":
-		if s.merging {
-			if n > 0 && n <= len(s.picks) {
+		if s.mode != "" {
+			if s.mode == merging && n > 0 && n <= len(s.picks) {
 				s.picks = slices.Delete(s.picks, n-1, n)
 			}
 			return
@@ -256,7 +269,9 @@ func (s *service) command(c string) {
 		}
 	case "start":
 		switch {
-		case s.merging:
+		case s.mode == unpooling:
+			s.askToUnpool()
+		case s.mode == merging:
 			if len(s.picks) > 1 {
 				s.phase, s.status, s.preview = "work", "Merging", 0
 				s.previews++

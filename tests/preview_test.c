@@ -129,13 +129,16 @@ static void lists(void *p) {
     E->set_param(p, "opttap_8", "1");
     CHECK(!strcmp(sent(sock), "merge") && !strcmp(get(p, "mrg_1_on"), "0"));
     f = fopen("/run/stempc/state.new", "w"); /* a sample that can't be picked, a picked stem and one that can be */
-    fprintf(f, "phase=mready\nmerge=on\npool=0\tS0\t0\t\t2\t8.0 s\t\t3\npool=1\t\t1\tS1\t0\t8.0 s\t\t2\npool=0\t\t1\tS2\t0\t8.0 s\t\t1\n");
+    fprintf(f, "phase=mready\nmerge=merge\npool=0\tS0\t0\t\t2\t8.0 s\t\t3\npool=1\t\t1\tS1\t0\t8.0 s\t\t2\npool=0\t\t1\tS2\t0\t8.0 s\t\t1\n");
     fclose(f);
     rename("/run/stempc/state.new", "/run/stempc/state");
     for (int i = 0; i < 300 && strcmp(get(p, "mrg_1_on"), "1"); i++) usleep(10000);
     CHECK(atoi(get(p, "phase")) == 7 && atoi(get(p, "merge")) == 1);
     CHECK(atof(get(p, "shade_1")) == 1 && atof(get(p, "shade_2")) == 0 && atof(get(p, "shade_3")) == 0 && atof(get(p, "shade_4")) == 0);
     CHECK(atof(get(p, "check_1")) == 0 && atof(get(p, "check_2")) == 1 && atof(get(p, "check_3")) == 0.5 && atof(get(p, "check_4")) == 0);
+    CHECK(!strcmp(get(p, "del_1_on"), "0"));
+    E->set_param(p, "opttap_9", "1");
+    CHECK(!strcmp(sent(sock), "unpool"));
     E->set_param(p, "pfold_2", "1"); /* on its box */
     CHECK(!strncmp(sent(sock), "row 2 ", 6));
     close(sock);

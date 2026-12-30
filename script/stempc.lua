@@ -83,7 +83,8 @@ local function readText()
 	end
 end
 
--- "<id>;ping;end" (is the script there?), "<id>;list;end" (what is in the pool), "<id>;stop;end" or "<id>;add;<path>:<name>;...;end"
+-- "<id>;ping;end" (is the script there?), "<id>;list;end" (what is in the pool), "<id>;stop;end" "<id>;remove;<name>:<name>;...;end"
+-- or "<id>;add;<path>:<name>;...;end"
 local function readJob()
 	local text = readText()
 	if not text then
@@ -161,6 +162,30 @@ local function stopPlayback()
 	finish(playing() and 0 or 1, "stop")
 end
 
+local function removeSamples()
+	for i = job.at, #job.files do
+		local name = job.files[i].name
+		if poolNames()[name] then
+			local ok, err = pcall(mpc.samples.RemoveSample, name)
+			if not ok then
+				log(err)
+			end
+		end
+		job.at = i + 1
+	end
+	local names, n = poolNames(), 0
+	for _, f in ipairs(job.files) do
+		if not names[f.name] then
+			n = n + 1
+		end
+	end
+	waited = waited + 1
+	if n < #job.files and waited * TICK_MS < 3000 then
+		return -- it may take a moment
+	end
+	finish(n, "remove")
+end
+
 function dev.OnLoad()
 	job, waited, seen, idle = nil, 0, nil, 0
 	local old = readJob() -- left from before MPC started: not for this project
@@ -183,7 +208,7 @@ function dev.HandleTimer()
 		job, waited = j, 0
 		if j.kind == "stop" then
 			return stopPlayback()
-		elseif j.kind ~= "add" and j.kind ~= "list" then
+		elseif j.kind ~= "add" and j.kind ~= "remove" and j.kind ~= "list" then
 			return finish(1, "ping")
 		end
 		dev.timer.Start(TICK_MS)
@@ -200,6 +225,9 @@ function dev.HandleTimer()
 			finish(job.added, "popup")
 		end
 		return
+	end
+	if job.kind == "remove" then
+		return removeSamples()
 	end
 	-- all in one go: MPC opens a progress window for each sample, which flashes when there is time between them
 	while job.files[job.at] do

@@ -1,7 +1,37 @@
 # Gen1
 
-**TL;DR:** steMPC runs on the 32-bit MPCs with an engine written for their processor and 8-bit models. A 15-second sample takes about 3 min 15 s with 6 stems on an
-MPC One+, over 6 times as fast as our Gen2 engine built for Gen1. What this means for using it is in the [manual](manual.md#gen1).
+**TL;DR:** steMPC runs on Gen1 MPCs since 0.3.0. It gives the same stems as on Gen2, but takes about six times as long: 3 min 15 s for a 15-second sample with 6 stems on an
+MPC One+. That's the only Gen1 MPC it has been tested on.
+
+This exists because of [@anthonytheinventor](https://github.com/anthonytheinventor), who wrote the engine for it from scratch, converted and
+checked the models, and tested it all on their One+ ([pull request](https://github.com/jhirn/steMPC/pull/1)).
+
+## Before you install
+
+- **Which MPCs.** Gen1 is the One, One+, Live, Live II, X, Key and Force. They all have the same kind of processor, so it should run on each of them, but only the One+
+  has been tried. If you have another one, [tell us how it goes](https://github.com/jhirn/steMPC/issues). You need MPC OS 3.11.
+- **It's slow.** Count on about 13 seconds for each second of audio with BS-RoFormer SW. That makes a 4-second loop about a minute, and a 1-minute sample about 13 minutes.
+  Short samples are the way to go. ViperX 1053 takes a little longer, and BS Vocals probably about three times as long.
+- **Playback stops** during a split, and the MPC is busy with it until it's done. You can cancel.
+- **A download needs more free space than the model takes in the end.** The MPC converts each model to a smaller version once, after the download, and for a while both are there:
+
+| Model | Download | Converted | Free space needed |
+|---|---|---|---|
+| BS-RoFormer Vocals | 102 MB | 53 MB | 208 MB |
+| BS-RoFormer SW | 350 MB | 179 MB | 582 MB |
+| The largest, like Denoise | 457 MB | 233 MB | 743 MB |
+
+- **Converting takes a while too**, about a minute and a half for the largest models. If you cancel then, **Resume** goes on from the finished download. That last part was
+  added after the tests on the One+, so it has only been tested on a computer.
+- **The models have "8-bit" in their name**, and so do their stems. A Gen2 MPC keeps its own full models, also on a card that you move between the two.
+- **The stems differ slightly from the ones on Gen2**, because of the smaller models. The difference is at least 27 dB below the mix, and much lower for most models.
+
+## Install
+
+Take `steMPC-<version>-mpc-armv7.zip` from the [latest release](https://github.com/jhirn/steMPC/releases/latest). The `aarch64` zip is for Gen2 and doesn't run on Gen1. The
+rest is in the [README](../README.md#install), and everything about using it is in the [manual](manual.md).
+
+# The engine
 
 The 32-bit MPCs have an engine of their own, `engine-gen1/`. `./build-gen1.sh` builds it, `mise run release:gen1` packages it.
 

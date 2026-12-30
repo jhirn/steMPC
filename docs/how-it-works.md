@@ -26,7 +26,8 @@ and steMPC is no longer in MPC's list of plugins. `tools/uninstall_test.sh` chec
 **Controller script.** Only MPC's Lua scripts can add a sample to the pool (`mpc.samples.AddSample`). MPC connects scripts to MIDI
 ports only while it starts, so ours names no port. Twice a second it looks at `pool-job`, a small file next to itself. MPC gives unverified
 scripts no file functions, so a job is a line of Lua for `loadfile`, and the script answers by printing, which ends up in the system log
-where the service reads it. The service asks it four things: *are you there*, *list the pool*, *stop playback*, and *add these files*.
+where the service reads it. The service asks it five things: *are you there*, *list the pool*, *stop playback*,
+*add these files*, and *remove these samples* (`mpc.samples.RemoveSample`).
 
 **Pool samples.** The script says when the project's samples change, and the service then asks for the list. MPC tells a sample's name and
 length, not where its file is. When one is picked, the service looks for a WAV with that name and exactly that length: beside the last
@@ -64,6 +65,9 @@ When the stems would clip, all of them are turned down by the same amount, so th
 
 **Merging.** The service adds up the picked stems' files and writes the sum beside them, turned down if it would clip. The name has the same form as a stem's, so the
 list puts it under the same sample. A file of that name with other audio is left alone, and the new one gets a number.
+
+**Removing.** A sample can be picked once the service has found a file of it that isn't in a project's data folder or MPC's `Temporary Files`. After the script has removed the
+samples, the service lists the pool again to see that they are gone.
 
 ## Measured on an MPC Live III, MPC OS 3.11
 

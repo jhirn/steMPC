@@ -13,7 +13,9 @@
     "saved",
     "error",
     "mready",
-    "mwork"
+    "mwork",
+    "dready",
+    "dsure"
    ],
    "default": "error",
    "automatable": false
@@ -1607,7 +1609,8 @@
    "name": "Merging",
    "options": [
     "off",
-    "on"
+    "merge",
+    "unpool"
    ],
    "default": "off",
    "automatable": false
@@ -1737,6 +1740,28 @@
    "min": 0.0,
    "max": 1.0,
    "default": 0.0,
+   "automatable": false
+  },
+  {
+   "key": "del_1",
+   "name": "Remove",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "opttap_9",
+   "name": "Switch 9",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "automatable": false
+  },
+  {
+   "key": "hint",
+   "name": "Pool hint",
+   "type": "readout",
+   "display": "string",
    "automatable": false
   }
  ]

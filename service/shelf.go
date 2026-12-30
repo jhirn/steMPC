@@ -459,7 +459,10 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 	if len(s.model().wanted(off)) == len(names) {
 		off = nil
 	}
-	if s.merging {
+	if s.mode == unpooling {
+		title, names = "Files on drives stay", nil
+	}
+	if s.mode == merging {
 		title, names, off = "The originals stay", nil, nil
 		for _, n := range s.picks {
 			i := slices.IndexFunc(s.pool, func(p poolSample) bool { return p.name == n })

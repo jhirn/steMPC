@@ -26,6 +26,12 @@ mpc = {
 			pool[n] = true
 			order[#order + 1] = p .. "|" .. n
 		end,
+		RemoveSample = function(n)
+			if n == "Stuck" then
+				error("no")
+			end
+			pool[n] = nil
+		end,
 		GetSampleMetadata = function(n)
 			if n == "Odd" then
 				error("no")
@@ -190,6 +196,14 @@ eq(answered(), "o;45;list;end", "more than one tick's worth")
 eq(#parts("o"), 3, "in parts")
 local _, bars = table.concat(parts("o"), "|"):gsub("|", "")
 eq(bars, 44, "all of them")
+pool = { ["My Kick"] = true, Snare = true, Stuck = true, Hat = true }
+job("r;remove;" .. hex("My Kick") .. ":" .. hex("My Kick") .. ";" .. hex("Hat") .. ":" .. hex("Hat") .. ";end")
+run()
+eq(answered(), "r;2;remove;end", "removed")
+eq(pool["My Kick"] == nil and pool.Hat == nil and pool.Snare and pool.Stuck, true, "only those")
+job("r2;remove;" .. hex("Stuck") .. ":" .. hex("Stuck") .. ";" .. hex("Snare") .. ":" .. hex("Snare") .. ";end")
+run()
+eq(answered(), "r2;1;remove;end", "one that MPC keeps")
 job("p;ping;end")
 s.HandleTimer()
 eq(answered(), "p;1;ping;end", "ping")

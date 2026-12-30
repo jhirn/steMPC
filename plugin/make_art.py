@@ -24,6 +24,9 @@ svg("aud_on.svg", 210, 58, box(210, 58, "#5b6180", 6) + SPEAKER)
 MERGE = '<g transform="translate(24 17)" fill="none" stroke="#f2f2f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/></g>'
 svg("mrg.svg", 180, 58, box(180, 58, "#2a2b31", 6) + MERGE)
 svg("mrg_on.svg", 180, 58, box(180, 58, "#5b6180", 6) + MERGE)
+REMOVE = '<g transform="translate(24 17)" fill="none" stroke="#f2f2f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></g>'
+svg("del.svg", 190, 58, box(190, 58, "#2a2b31", 6) + REMOVE)
+svg("del_on.svg", 190, 58, box(190, 58, "#5b6180", 6) + REMOVE)
 svg("group.svg", 190, 58, box(190, 58, "#2a2b31", 6))
 svg("group_on.svg", 190, 58, box(190, 58, "#5b6180", 6))
 svg("store.svg", 262, 94, box(262, 94, "#2a2b31", 6))

@@ -1,5 +1,5 @@
-# A release, from a tag (v0.1.0): built here, never on a laptop, with build provenance attested for the zip and every
-# binary in it (a signed statement, in Sigstore's public log, that this workflow at this commit built these exact bytes).
+# A release, from a tag (v0.1.0): built here, never on a laptop, with build provenance attested for the zips (Gen2 and Gen1) and every
+# binary in them (a signed statement, in Sigstore's public log, that this workflow at this commit built these exact bytes).
 # Check a download before installing it:
 #
 #   gh attestation verify <zip> --repo jhirn/steMPC
@@ -35,30 +35,34 @@ jobs:
       - name: Checks
         run: mise run --jobs 1 ci
       - name: Build and package
-        run: mise run --jobs 1 release
+        run: |
+          mise run --jobs 1 release
+          mise run --jobs 1 release:gen1
+      - name: Unpack them, to attest what is in them
+        run: for z in dist/*-mpc-*.zip; do unzip -q "$z" -d "unpacked/$(basename "$z" .zip)"; done
       - name: Checksums
         run: cd dist && sha256sum *-mpc-*.zip > SHA256SUMS && cat SHA256SUMS
-      - name: Keep the zip with this run
+      - name: Keep the zips with this run
         uses: actions/upload-artifact@v7
         with:
           name: stempc
           path: |
             dist/*-mpc-*.zip
             dist/SHA256SUMS
-      - name: Attest the zip and the binaries in it
+      - name: Attest the zips and the binaries in them
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v3
         with:
           subject-path: |
             dist/*-mpc-*.zip
-            dist/stempc.so
-            dist/stemmerd
-            dist/bs_roformer-cli
+            unpacked/**/stempc.so
+            unpacked/**/stemmerd
+            unpacked/**/bs_roformer-cli
       - name: Verify the attestation, as a user would
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify dist/*-mpc-*.zip --repo "${{ github.repository }}"
+        run: for z in dist/*-mpc-*.zip; do gh attestation verify "$z" --repo "${{ github.repository }}" || exit 1; done
       - name: Draft release with the changelog section
         if: github.ref_type == 'tag'
         env:

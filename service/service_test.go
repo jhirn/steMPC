@@ -310,9 +310,12 @@ func TestFindFile(t *testing.T) {
 		frames int64
 		want   string
 	}{{"Kick", 100, project}, {"Snare", 100, pack}, {"Hat", 100, ""}, {"Kick", 70, ""}, {"Kick", 0, ""}} {
-		if got := findFile(poolSample{name: c.name, frames: c.frames}, nil, drives); got != c.want {
+		if got := findFile(poolSample{name: c.name, frames: c.frames}, nil, drives, false); got != c.want {
 			t.Error(c, got)
 		}
+	}
+	if got := findFile(poolSample{name: "Kick", frames: 100}, nil, drives, true); got != filepath.Join(d, "a", "Packs", "Kick.wav") {
+		t.Error("a file of its own", got)
 	}
 	if got := stemsFolder(project, drives); got != filepath.Join(d, "b", "Samples", "steMPC") {
 		t.Error(got)
@@ -433,6 +436,12 @@ func jobParts(b []byte) []string {
 	return strings.Split(v, ";")
 }
 
+// oldScript is whether the stand-in is the script of a version that couldn't delete.
+func (s *service) oldScript() bool {
+	_, err := os.Stat(filepath.Join(s.dir, "old-script"))
+	return err == nil
+}
+
 // scriptStandIn answers every job as MPC's script would.
 func scriptStandIn(ctx context.Context, s *service) {
 	pool := []string{hex.EncodeToString([]byte("My Beat")) + ",48000"}
@@ -446,6 +455,11 @@ func scriptStandIn(ctx context.Context, s *service) {
 				for _, x := range f[2 : len(f)-1] {
 					_, name, _ := strings.Cut(x, ":")
 					pool = append(pool, name+",48000")
+				}
+			} else if f[1] == "remove" && !s.oldScript() {
+				for _, x := range f[2 : len(f)-1] {
+					_, name, _ := strings.Cut(x, ":")
+					pool = slices.DeleteFunc(pool, func(p string) bool { return strings.HasPrefix(p, name+",") })
 				}
 			} else if f[1] == "list" {
 				s.heard("stempc: part " + f[0] + ";" + strings.Join(pool, "|"))
@@ -650,8 +664,8 @@ func TestPoolList(t *testing.T) {
 		t.Fatal(s.sample, s.name, s.last)
 	}
 	pool()
-	if !strings.Contains(s.poolTitle(), "No samples") {
-		t.Fatal(s.poolTitle())
+	if !strings.Contains(s.last, "path=No samples in this project yet\nhint=Load one") {
+		t.Fatal(s.last)
 	}
 }
 

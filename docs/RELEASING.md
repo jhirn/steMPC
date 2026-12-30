@@ -10,10 +10,10 @@ The repository has to be public: the catalog needs it, and GitHub only attests b
 1. Set `VERSION` and the version at the top of `README.md`, there also in the note's link to the released README (it works once the tag is there), and date the version's section in `CHANGELOG.md`. Take Open MPC's current tools: put the newest `main` commit of
    [open-mpc/mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins) in `tools/openmpc.sh`.
 2. `mise run ci`, commit, push.
-3. **Dry run:** `gh workflow run release.yml`. It builds the zip and keeps it with the run; it publishes and attests nothing.
-4. Test that zip on an MPC ([device-test.md](device-test.md)) and add it to `tested.json`.
+3. **Dry run:** `gh workflow run release.yml`. It builds the zips for Gen2 and Gen1 and keeps them with the run; it publishes and attests nothing.
+4. Test the zip for your MPC ([device-test.md](device-test.md)) and add it to `tested.json`.
 5. Tag it: `git tag v<VERSION> && git push origin v<VERSION>`. The workflow builds, attests and makes a **draft** release.
-6. Download the draft's zip, check it with `gh attestation verify <zip> --repo jhirn/steMPC`, install it, then publish the draft.
+6. Download the draft's zips, check each with `gh attestation verify <zip> --repo jhirn/steMPC`, install yours, then publish the draft.
 
 ## Open MPC's catalog and the Plugin Manager
 

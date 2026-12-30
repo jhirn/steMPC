@@ -36,6 +36,11 @@ Do this with the zip GitHub built, on an empty project, before every release. Ti
 - [ ] Merge two stems: the new one is in the pool under the same sample, and plays
 - [ ] MERGE again without merging: back to splitting, with the same model and stems as before
 
+**Removing**
+- [ ] REMOVE: every row gets a box. Remove a stem and a sample: both leave the pool, and their files are still there
+- [ ] Record something and try to remove it: "Only in this project"
+- [ ] Split again: the removed stem comes back without a new split
+
 **Gen1**
 - [ ] MODELS shows both sizes; a download goes through its steps, and only the converted model is left
 - [ ] Cancel while it converts, then Resume: it converts without downloading again
