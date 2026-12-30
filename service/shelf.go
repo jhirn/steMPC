@@ -52,7 +52,7 @@ func (s *service) attached() []string {
 	if s.drives == nil {
 		return nil
 	}
-	return s.drives()
+	return forModels(s.drives())
 }
 
 // snapshot is what is on the drives, read once for all the questions a screen has. Asking the drives for each model took
@@ -79,7 +79,7 @@ func (s *service) takeSnapshot() *snapshot {
 
 func (s *service) isIn(m model, dir string) bool {
 	if s.snap != nil {
-		return m.Size > 0 && s.snap.size[m.path(dir)] == m.Size
+		return m.kept() > 0 && s.snap.size[m.path(dir)] == m.kept()
 	}
 	return m.installed(dir)
 }
@@ -186,7 +186,7 @@ func (s *service) listed() (l []model) {
 		by, c := s.ModelSort, 0
 		switch max(by, -by) {
 		case 2:
-			c = cmp.Compare(a.Size, b.Size)
+			c = cmp.Compare(s.size(a), s.size(b))
 		case 3: // the most first
 			c = cmp.Compare(len(b.names()), len(a.names()))
 		case 4:
@@ -244,7 +244,7 @@ func (s *service) discard(what string) {
 	}
 	s.sure = false
 	p := m.path(s.home(m))
-	for _, p := range []string{p, p + ".part"} {
+	for _, p := range []string{p, p + ".part", p + ".new"} {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			s.dlText = err.Error()
 			return
@@ -294,6 +294,14 @@ func (s *service) checkDrives() {
 		s.chosen()
 		s.publish()
 	}
+}
+
+// size is what the list says: the room an installed model takes, or how much there is to download. On a Gen1 MPC the two differ.
+func (s *service) size(m model) int64 {
+	if s.has(m) {
+		return m.kept()
+	}
+	return m.Size
 }
 
 func mb(n int64) string {
@@ -387,6 +395,8 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 	view := "list"
 	if s.open {
 		view, act = "detail", s.action(m)
+	} else if s.dlBusy {
+		act = "loading" // the list has a bar for it too
 	}
 	put("mview", view)
 	text := s.dlText
@@ -400,8 +410,12 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 	put("dname", m.Name)
 	put("dabout", m.About)
 	put("dstems", strings.Join(m.names(), ", "))
-	if m.Size > 0 {
-		put("dsize", mb(m.Size))
+	if size := s.size(m); size > 0 {
+		text := mb(size)
+		if size != m.kept() {
+			text += ", kept as " + mb(m.kept())
+		}
+		put("dsize", text)
 	}
 	where := s.place(s.home(m))
 	if !s.has(m) {
@@ -421,7 +435,7 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 	for _, m := range s.listed() {
 		size, stems := "", ""
 		if m.Size > 0 {
-			size, stems = mb(m.Size), fmt.Sprint(len(m.names()))
+			size, stems = mb(s.size(m)), fmt.Sprint(len(m.names()))
 		}
 		short, _ := m.terms()
 		state, does, look := s.button(m)

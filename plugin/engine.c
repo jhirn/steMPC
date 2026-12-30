@@ -41,7 +41,7 @@ static const char *ENUMS[E_COUNT] = {"phase", "mview", "act", "audition"};
 static const char *WORDS[E_COUNT][9] = {
     {"model", "empty", "ready", "work", "done", "saved", "error"},
     {"list", "detail"},
-    {"hidden", "none", "part", "busy", "installed", "used", "sure"},
+    {"hidden", "none", "part", "busy", "installed", "used", "sure", "loading"},
     {"off", "on"},
 };
 

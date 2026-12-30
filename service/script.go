@@ -159,7 +159,7 @@ func uninstalled() bool {
 func (s *service) cleanUp() {
 	s.removeScript()
 	for _, d := range s.shelves() {
-		for _, e := range []string{"*.gguf", "*.gguf.part"} {
+		for _, e := range []string{"*.gguf", "*.gguf.part", "*.gguf.new"} {
 			l, _ := filepath.Glob(filepath.Join(d, e))
 			for _, p := range l {
 				os.Remove(p)

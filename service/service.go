@@ -411,13 +411,20 @@ func (s *service) doDownload(ctx context.Context) error {
 		s.publish()
 	}
 	var shown time.Time
-	return m.download(ctx, dir, func(n int64) {
-		if n == m.Size {
-			show("Checking the download", 1)
-		} else if time.Since(shown) > 300*time.Millisecond {
-			shown = time.Now()
-			show(fmt.Sprintf("%d of %d MB", n/1000000, m.Size/1000000), float64(n)/float64(m.Size))
+	last := fetching
+	return m.download(ctx, dir, func(at step, p float64) {
+		if at == last && time.Since(shown) < 300*time.Millisecond {
+			return
 		}
+		shown, last = time.Now(), at
+		text := fmt.Sprintf("%.0f of %d MB", p*float64(m.Size)/1e6, m.Size/1000000)
+		switch at {
+		case checking:
+			text = "Checking the download"
+		case converting:
+			text = "Converting it for this MPC"
+		}
+		show(text, p)
 	})
 }
 

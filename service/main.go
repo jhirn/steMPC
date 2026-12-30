@@ -27,7 +27,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := &service{dir: filepath.Dir(exe), run: "/run/stempc", shelf: shelf{models: models}, seen: time.Now()}
+	s := &service{dir: filepath.Dir(exe), run: "/run/stempc", shelf: shelf{models: lineup(models, filepath.Dir(exe))}, seen: time.Now()}
 	if v := os.Getenv("STEMMER_RUN"); v != "" {
 		s.run = v
 	}

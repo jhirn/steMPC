@@ -42,6 +42,21 @@ bash "$(tools/openmpc.sh)/tools/build_port.sh" plugin/vst.json aarch64
 python tools/touch_rows.py "plugin/build/skin/jhirn - VST - steMPC/Plugin Skins"
 '''
 
+[tasks."build:gen1"]
+description = "Build every piece for the 32-bit MPCs, into build/gen1 and plugin/build"
+depends = ["build:plugin"] # for the screen, which is the same
+sources = ["build-gen1.sh", "engine-gen1/*", "service/*.go", "service/catalog.json", "service/go.mod", "plugin/*", "VERSION"]
+outputs = ["build/gen1/bs_roformer-cli", "build/gen1/stemmerd", "plugin/build/stempc.so"]
+run = '''
+set -eu
+./build-gen1.sh
+VERSION="$(cat VERSION)+$(git describe --always --dirty 2>/dev/null || echo dev)"
+CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -C service -trimpath \
+  -ldflags "-s -w -X main.version=$VERSION" -o "$PWD/build/gen1/stemmerd" .
+bash "$(tools/openmpc.sh)/tools/build_port.sh" plugin/vst.json armv7
+python tools/touch_rows.py "plugin/build/skin/jhirn - VST - steMPC/Plugin Skins"
+'''
+
 [tasks.preview]
 description = "Draw the plugin's screen to tmp/page_*.png, one picture per state (Docker)"
 depends = ["build:plugin"]
@@ -79,9 +94,10 @@ description = "go vet, gofmt, luac syntax, stylua"
 run = [
   "go vet -C service ./...",
   "GOOS=linux GOARCH=arm64 go vet -C service ./...",
+  "GOOS=linux GOARCH=arm GOARM=7 go vet -C service ./...",
   "test -z \"$(gofmt -l service)\" || { gofmt -l service; echo 'run: mise run fmt'; exit 1; }",
   "mise exec -- luac -p script/*.lua tests/*.lua",
-  "sh -n tools/openmpc.sh && bash -n build.sh",
+  "sh -n tools/openmpc.sh && bash -n build.sh && bash -n build-gen1.sh",
   "stylua --check script tests",
 ]
 
@@ -125,5 +141,37 @@ docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$O":/mv:ro -v "$PWD/dist":/z:ro py
   python3 /mv/tools/install_smoke.py "/z/steMPC-${VERSION%%-*}-mpc-aarch64.zip"
 docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$PWD/dist":/z:ro -v "$PWD/tools":/t:ro python:3.11-slim \
   sh /t/uninstall_test.sh "/z/steMPC-${VERSION%%-*}-mpc-aarch64.zip"
+ls -l dist/*.zip
+'''
+
+[tasks."release:gen1"]
+description = "The same for the 32-bit MPCs"
+depends = ["build:gen1"]
+run = '''
+set -eu
+O=$(tools/openmpc.sh)
+VERSION=$(cat VERSION)
+mkdir -p dist tmp
+S=$(mktemp -d tmp/stage.XXXXXX) # a fresh folder, so nothing from an earlier build gets in
+mkdir "$S/script" "$S/licenses"
+cp script/stempc.lua script/stempc.ini "$S/script/"
+cp plugin/icons.LICENSE "$S/licenses/lucide-icons.txt"
+cp build/gen1/stemmerd build/gen1/bs_roformer-cli plugin/build/stempc.so "$S/"
+python "$O/tools/release.py" --so "$S/stempc.so" --skin "plugin/build/skin/jhirn - VST - steMPC" \
+  --entry plugin/build/pluginlist-entry.xml --version "${VERSION%%-*}" --id stempc --repo "$STEMMER_REPO" --license MIT \
+  --extra "$S/stemmerd:stemmerd" --extra "$S/bs_roformer-cli:bs_roformer-cli" --extra "$S/script:script" --extra "$S/licenses:licenses" --extra LICENSE:LICENSE \
+  --user-data models --min-os 3.11 --retire "Pragmatic Idealist - VST - steMPC" \
+  --asset-name steMPC \
+  --about "Splits a sample into stems on the MPC and adds them to the sample pool." \
+  --requires "a 32-bit MPC, MPC OS 3.11, with Preferences > Enhancements > Unverified Controller Scripts on. Downloads a model from Hugging Face on first use (100 to 460 MB, kept as 50 to 230 MB)." \
+  -o dist
+python tools/finish_zip.py "dist/steMPC-${VERSION%%-*}-mpc-armv7.zip"
+python "$O/tools/catalog_check.py" "dist/steMPC-${VERSION%%-*}-mpc-armv7.zip" --catalog --expect-id stempc --expect-repo "$STEMMER_REPO"
+# Install, upgrade and uninstall it in a scratch folder, on Linux as on the MPC. The version is given because Open MPC's installer stops without a
+# word when --min-os is set and there is no MPC to ask.
+docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$O":/mv:ro -v "$PWD/dist":/z:ro python:3.11-slim \
+  python3 /mv/tools/install_smoke.py "/z/steMPC-${VERSION%%-*}-mpc-armv7.zip"
+docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$PWD/dist":/z:ro -v "$PWD/tools":/t:ro python:3.11-slim \
+  sh /t/uninstall_test.sh "/z/steMPC-${VERSION%%-*}-mpc-armv7.zip"
 ls -l dist/*.zip
 '''

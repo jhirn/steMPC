@@ -36,7 +36,8 @@
     "busy",
     "installed",
     "used",
-    "sure"
+    "sure",
+    "loading"
    ],
    "default": "hidden",
    "automatable": false

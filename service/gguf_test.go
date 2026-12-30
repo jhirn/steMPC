@@ -39,7 +39,7 @@ func TestConvertReal(t *testing.T) {
 	if p == "" {
 		t.Skip()
 	}
-	if err := toF16(p); err != nil {
+	if err := toF16(p, func(int64) {}); err != nil {
 		t.Fatal(err)
 	}
 	f, _ := os.Open(p)

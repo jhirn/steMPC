@@ -20,11 +20,12 @@ The first `mise run release` also downloads a compiler and builds the engine, wh
 | `service/` | `stemmerd` (Go): downloads, runs the engine, writes the stems |
 | `script/` | The controller script that adds stems to the sample pool |
 | `patches/`, `build.sh`, `toolchain/` | The separation engine: pinned sources, our changes, the cross-compiler setup |
+| `engine-gen1/`, `build-gen1.sh` | The engine for the 32-bit MPCs |
 | `tests/` | The controller script against a stand-in for MPC |
 | `bench/`, `tools/` | Timing and comparison tools; model converters |
 | `catalog/` | Our entry for the Open MPC catalog, kept in step with the one there |
 
-Want to try Gen1? Start with [docs/gen1.md](docs/gen1.md). How the parts work together: [docs/how-it-works.md](docs/how-it-works.md). Test on an MPC: [docs/device-test.md](docs/device-test.md).
+The 32-bit MPCs: [docs/gen1.md](docs/gen1.md). How the parts work together: [docs/how-it-works.md](docs/how-it-works.md). Test on an MPC: [docs/device-test.md](docs/device-test.md).
 Releases: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Rules that keep projects and MPCs safe

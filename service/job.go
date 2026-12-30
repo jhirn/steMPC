@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -74,11 +75,19 @@ func (s stem) peak() float32 {
 	return p
 }
 
-func chunks(frames int64) int {
-	if frames <= chunk {
+// chunkSize is how many frames the engine takes at a time.
+func (m model) chunkSize() int {
+	if m.chunk > 0 {
+		return m.chunk
+	}
+	return chunk
+}
+
+func chunks(frames int64, size int) int {
+	if frames <= int64(size) {
 		return 1
 	}
-	return int(math.Ceil(float64(frames-xfade) / float64(chunk-xfade)))
+	return int(math.Ceil(float64(frames-xfade) / float64(size-xfade)))
 }
 
 func memAvailableMB() int {
@@ -103,7 +112,7 @@ func separate(ctx context.Context, dir, file string, m model, want []string, src
 	if w.seconds() > maxSeconds {
 		return nil, nil, fmt.Errorf("too long: the limit is %d minutes", maxSeconds/60)
 	}
-	if need := 550 + int(m.Size/1e6) + int(w.seconds()/60*450); memAvailableMB() < need {
+	if need := needMB(m, w.seconds()); memAvailableMB() < need {
 		return nil, nil, fmt.Errorf("not enough free memory: %d MB needed", need)
 	}
 	work, err := os.MkdirTemp(dir, "work-")
@@ -111,6 +120,10 @@ func separate(ctx context.Context, dir, file string, m model, want []string, src
 		return nil, nil, err
 	}
 	defer os.RemoveAll(work)
+	var fs syscall.Statfs_t // the sample and each stem, as 32-bit stereo at the engine's rate
+	if need := int64(w.seconds()*engineRate*8) * int64(1+len(m.Stems)); syscall.Statfs(work, &fs) == nil && int64(fs.Bavail)*int64(fs.Bsize) < need+(20<<20) {
+		return nil, nil, fmt.Errorf("not enough space beside the plugin: %d MB needed", need>>20+20)
+	}
 	progress(0, 0, "Reading")
 	l, r, err := readStereo(src)
 	if err != nil {
@@ -122,40 +135,55 @@ func separate(ctx context.Context, dir, file string, m model, want []string, src
 	}
 	frames := len(l)
 	l, r = nil, nil
-	if err = runEngine(ctx, dir, file, in, filepath.Join(work, "out.wav"), chunks(int64(frames)), func(p float64, left time.Duration) { progress(0.01+0.96*p, left, "Separating") }); err != nil {
+	if gen1 {
+		debug.FreeOSMemory() // the engine needs it more
+	}
+	if err = runEngine(ctx, dir, file, in, filepath.Join(work, "out.wav"), m, chunks(int64(frames), m.chunkSize()), func(p float64, left time.Duration) { progress(0.01+0.96*p, left, "Separating") }); err != nil {
 		return nil, nil, err
 	}
 	progress(0.97, 0, "Saving")
-	raw := make([]stem, len(m.Stems))
-	for i := range raw {
+	// one stem in memory at a time: six of a long sample would fill a Gen1 MPC's
+	read := func(i int) (o stem, err error) {
 		p := filepath.Join(work, fmt.Sprintf("out_stem_%d.wav", i))
-		if len(raw) == 1 {
+		if len(m.Stems) == 1 {
 			p = filepath.Join(work, "out.wav")
 		}
-		if raw[i].l, raw[i].r, err = readStereo(p); err != nil {
-			return nil, nil, fmt.Errorf("the engine's output is missing: %w", err)
+		if o.l, o.r, err = readStereo(p); err != nil {
+			return o, fmt.Errorf("the engine's output is missing: %w", err)
 		}
-		if len(raw[i].l) != frames {
-			return nil, nil, errors.New("the engine's output has the wrong length")
+		if len(o.l) != frames {
+			return o, errors.New("the engine's output has the wrong length")
 		}
-		os.Remove(p)
+		return o, nil
 	}
-	if m.Rest != "" {
-		if l, r, err = readStereo(in); err != nil {
-			return nil, nil, err
+	load := func(name string) (o stem, err error) {
+		if i := slices.Index(m.Stems, name); i >= 0 {
+			return read(i)
 		}
-		for _, o := range raw {
-			for i := range l {
-				l[i] -= o.l[i]
-				r[i] -= o.r[i]
+		if o.l, o.r, err = readStereo(in); err != nil { // the rest: what the stems leave of the sample
+			return
+		}
+		for i := range m.Stems {
+			x, err := read(i)
+			if err != nil {
+				return o, err
+			}
+			for j := range o.l {
+				o.l[j] -= x.l[j]
+				o.r[j] -= x.r[j]
 			}
 		}
-		raw = append(raw, stem{l, r})
+		return
 	}
 	// one gain for everything the model makes, so stems keep their balance, also with those of another run
-	var top float32
-	for _, o := range raw {
-		top = max(top, o.peak())
+	peaks, top := map[string]float32{}, float32(0)
+	for _, n := range m.names() {
+		o, err := load(n)
+		if err != nil {
+			return nil, nil, err
+		}
+		peaks[n] = o.peak()
+		top = max(top, peaks[n])
 	}
 	gain := float32(1)
 	if top > 1 {
@@ -169,10 +197,13 @@ func separate(ctx context.Context, dir, file string, m model, want []string, src
 		if ctx.Err() != nil {
 			return files, nil, ctx.Err()
 		}
-		o := raw[slices.Index(m.names(), n)]
-		if o.peak() < silence {
+		if peaks[n] < silence {
 			silent = append(silent, n)
 			continue
+		}
+		o, err := load(n)
+		if err != nil {
+			return files, nil, err
 		}
 		files[n] = b.file(m, n)
 		if err = writeWav(files[n], o.l, o.r, false, gain); err != nil {
@@ -196,13 +227,16 @@ func fileName(n string) string {
 	return n
 }
 
-func runEngine(ctx context.Context, dir, file, in, out string, n int, progress func(float64, time.Duration)) error {
-	args := []string{filepath.Join(dir, "bs_roformer-cli"), file, in, out, "--chunk-size", strconv.Itoa(chunk), "--overlap", "1"}
+func runEngine(ctx context.Context, dir, file, in, out string, m model, n int, progress func(float64, time.Duration)) error {
+	args := []string{filepath.Join(dir, "bs_roformer-cli"), file, in, out, "--chunk-size", strconv.Itoa(m.chunkSize()), "--overlap", "1"}
 	if ts, err := exec.LookPath("taskset"); err == nil && runtime.NumCPU() >= 8 {
 		args = append([]string{ts, "ff"}, args...) // all eight cores: the fast ones (4-7) do most of it, the slow ones help
 	}
 	c := exec.Command(args[0], args[1:]...)
 	c.Env = append(os.Environ(), "BSR_FORCE_CPU=1", "BSR_THREADS=8", "BSR_BIG=4", "BSR_PIN=4,5,6,7,0,1,2,3", "BSR_XFADE="+strconv.Itoa(xfade))
+	if gen1 {
+		c.Env = append(c.Env, "BSR_THREADS=4") // it gives each one a core itself
+	}
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	log := &tail{}
 	c.Stdout, c.Stderr = log, log
@@ -213,8 +247,8 @@ func runEngine(ctx context.Context, dir, file, in, out string, n int, progress f
 	done := make(chan error, 1)
 	go func() { done <- c.Wait() }()
 	start := time.Now()
-	pace := &pace{n: n}
-	tick := time.NewTicker(250 * time.Millisecond)
+	pace := &pace{n: n, first: m.chunkTime()}
+	tick := time.NewTicker(progressEvery)
 	defer tick.Stop()
 	for {
 		select {
@@ -241,11 +275,10 @@ func runEngine(ctx context.Context, dir, file, in, out string, n int, progress f
 // the first chunk is done there is none to show.
 type pace struct {
 	n, done int
+	first   time.Duration // how long a chunk is expected to take
 	at0     time.Duration // when the last chunk finished
 	each    time.Duration
 }
-
-const usualChunk = 7 * time.Second // on an MPC Live III, with 6 stems
 
 func (p *pace) at(t time.Duration, done int) (float64, time.Duration) {
 	if done = min(done, p.n); done > p.done {
@@ -254,7 +287,7 @@ func (p *pace) at(t time.Duration, done int) (float64, time.Duration) {
 	if p.done >= p.n {
 		return 1, 0
 	}
-	each, left := usualChunk, time.Duration(0)
+	each, left := p.first, time.Duration(0)
 	if p.each > 0 {
 		each = p.each
 		left = max(time.Second, time.Duration(p.n-p.done)*each-(t-p.at0))

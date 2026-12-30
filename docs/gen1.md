@@ -1,11 +1,50 @@
-# Porting to Gen1: what we know
+# Gen1
 
-steMPC only runs on Gen2 MPCs. This is for anyone who wants to try Gen1: what we did, what worked, what didn't, and what nobody has tried.
-Times are from an MPC Live III. **Nothing here has run on a Gen1 MPC.**
+The 32-bit MPCs have an engine of their own, `engine-gen1/`. `./build-gen1.sh` builds it, `mise run release:gen1` packages it.
+
+- **Speed.** 193 s in the plugin for a 15-second sample with 6 stems on an MPC One+, from SPLIT to the stems in the pool: 12.8 s for each second of audio. The engine
+  started by hand takes 154 s, or 38.5 s for a 4-second chunk. Saving and adding the stems is about 5 s of the difference; the rest hasn't been looked into.
+  The [plain build](#against-the-plain-build) took 245 s for a chunk.
+  Mel-Band Kim takes 33.6 s for a 4-second chunk, against 211 s with the plain build. Karaoke by Gabox has the same shape but hears 8 seconds at a time,
+  closer to the 11 it was made for: 72 s for a chunk, and 145 s for a 15-second sample against 134 s in 4-second chunks (engine started by hand).
+  ViperX 1053 takes 224 s in the plugin for a 15-second sample. The other seven models haven't been timed. Going by their number of operations, a 4-second
+  chunk should take 25 to 60 s, and about 115 s with BS Vocals.
+- **Memory.** 90 MB at most with BS-RoFormer SW, 140 MB with Mel-Band Kim and 225 MB with Karaoke by Gabox; the others need 85 to 190 MB (measured on a PC). It stays the same however long the sample is: the engine reads and writes the audio as it goes.
+- **Models.** All the models that are offered on Gen2. After a download the service has the engine turn it into 8-bit weights, about half the size (350 MB
+  becomes 180 MB, 457 MB becomes 233 MB). Checking and converting a 457 MB download takes about 1 min 30 s on an MPC One+; `service/gen1.go` has the list. They are models of their own, such as "Mel-Band Kim 8-bit", with their own files and stem names. Gen2 MPCs keep the full models, also when they share a card.
+- **Sound.** On one 15-second clip, against the same arithmetic in full precision, the difference is 27 dB or more below the mix in bass and other, 34 or more in guitar,
+  40 or more in drums and vocals. With Mel-Band Kim it is 41 dB below the mix, with Karaoke by Gabox 40.
+  The other models, on a PC: BS-RoFormer Vocals 39 dB, BS Vocals 46, Male-Female 35, ViperX 1053 37, De-Reverb 45, De-Reverb-Echo V2 47, Denoise 51, and Crowd 43 with
+  applause made for the test. In full precision, the difference from the engine that Gen2 uses is 53 dB or more below the mix with every one of them.
+- **Another model.** `model.h` is the network, and `stems.cpp` includes it once for each kind of model (BS or Mel-Band) and token width. The number of layers and stems and the
+  time step come from the file. A model of a kind and width that is there needs no new code, only an entry in `service/gen1.go` and a check of how its stems sound in 8 bits.
+- **How.** The weights and attention are 8-bit integers multiplied by hand-ordered NEON assembly for the Cortex-A17, everything else is 32-bit float. Each of the
+  four threads is pinned to a core of its own: the One+ keeps cores 2 and 3 free, so threads that don't ask never run there.
+- **Safety.** It stops when the processor reaches 90 °C (it was 55 °C after a split) or less than 200 MB of memory is free.
+- **Checks.** `./build-gen1.sh test` builds a self-check of the kernels, which runs under `qemu-arm` or on an MPC.
+
+## Against the plain build
+
+The engine that Gen2 uses, built for 32-bit as described at the end of this page (commit 60c2d72, 16-bit model, four pinned threads), started by hand like
+this one, on the same MPC One+ and the same 4 seconds of a song, all 6 stems:
+
+| | Plain build | `engine-gen1/` | |
+|---|---|---|---|
+| Time | 245 s | 38.5 s | 6.4 times as fast |
+| For each second of audio | 61 s | 9.6 s | |
+| Peak memory | 630 MB | 89 MB | 7 times less |
+| Processor | 55 °C | 55 °C | |
+
+- The plain build ran once, `engine-gen1/` several times, with the MPC app open. At that rate a 15-second sample would take the plain build about 16 minutes; that wasn't run.
+- The stems differ by 40 dB or more below the mix. For that comparison the stems of `engine-gen1/` were made on a PC.
+
+The rest of this page was written before that, for anyone who wanted to try. Its times are from an MPC Live III.
+
+# What we knew before
 
 ## TL;DR
 
-- The engine builds for Gen1 unchanged and gives practically the same stems under emulation. Its speed on a real Gen1 MPC hasn't been measured here.
+- The engine builds for Gen1 unchanged and gives practically the same stems under emulation. [Measured since](#against-the-plain-build): 245 s for a chunk.
 - The code that made it fast on Gen2 can't run on Gen1's processor. The matrix math needs a new version for it.
 - An 8-bit model saves about 150 MB of memory with almost no change to the stems. Shorter chunks save memory too, but sound worse.
 - The GPU was slower than the CPU on Gen2, and Gen1's has no Vulkan driver.
@@ -62,7 +101,7 @@ So try an 8-bit model first: it saves about 150 MB and changes almost nothing. S
 
 Roughly in the order we would:
 
-1. Timing the plain build on a real Gen1 MPC. One number would tell us a lot.
+1. Timing the plain build on a real Gen1 MPC. One number would tell us a lot. ([Done since](#against-the-plain-build).)
 2. ggml's `llamafile/sgemm.cpp` assumes 32 registers on any ARM chip with NEON. Gen1 has 16. It's a one-line change.
 3. NEON softmax and GELU for 32-bit. ggml only has them for 64-bit, so Gen1 does them one number at a time.
 4. A matrix kernel in NEON or assembly for the A17, in 32-bit float. 12×4 fits its 16 registers. This is where most of the time goes.
@@ -76,7 +115,7 @@ Roughly in the order we would:
 
 ```yaml
 task: make the separation engine run well on armv7 (RK3288, 4x Cortex-A17 1.8 GHz, NEON, VFPv4, 16 Q registers, no fp16 arithmetic, no dotprod, ~2 GB)
-status: builds unmodified; stems match the 64-bit build under QEMU; no device timings
+status: builds unmodified; stems match the 64-bit build under QEMU; 245 s and 630 MB per 4 s chunk on an MPC One+
 files:
   build.sh: fetches pinned BSRoformer.cpp and ggml into build/, applies patches/, cross-compiles with zig
   patches/ggml.patch: bsr_fast.h (pack, kern 24x8, gemm, attn, gelu_erf), hooks, BSR_PIN, BSR_THREADS, Vulkan experiment

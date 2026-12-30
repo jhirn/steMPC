@@ -59,7 +59,7 @@ func testGGUF(arch string, stems, kind uint32, n int) []byte {
 func TestToF16(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "m")
 	os.WriteFile(p, testGGUF("mel_band_roformer", 2, ggmlBF16, 700001), 0644)
-	if err := toF16(p); err != nil {
+	if err := toF16(p, func(int64) {}); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(p); !bytes.Equal(b, testGGUF("mel_band_roformer", 2, ggmlF16, 700001)) {
@@ -126,7 +126,7 @@ func TestSecondModel(t *testing.T) {
 	body := testGGUF("mel_band_roformer", 1, ggmlBF16, 5000)
 	src := filepath.Join(t.TempDir(), "src")
 	os.WriteFile(src, body, 0644)
-	sum, _ := fileSHA(src)
+	sum, _ := fileSHA(src, func(int64) {})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.ServeContent(w, r, "m", time.Time{}, bytes.NewReader(body))
 	}))

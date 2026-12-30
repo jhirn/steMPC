@@ -3,6 +3,19 @@
 All notable changes to steMPC. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `VERSION`.
 
+## [Unreleased]
+
+### Added
+
+- Gen1 (32-bit) MPCs, in a zip of their own (`-mpc-armv7.zip`): the same models in smaller 8-bit versions,
+  on a new engine written for their processor. A 15-second sample takes about 3 min 15 s with 6 stems on an MPC One+.
+- The model list shows a bar while a model downloads, and the bar also moves while the download is checked and, on Gen1, converted.
+
+### Changed
+
+- The stems are saved one at a time, so a long sample needs less memory at the end.
+- A split says before it starts when there isn't enough space for its working files.
+
 ## [0.2.0] - 2026-12-28
 
 Splitting is almost twice as fast. On a Live III the stems of a 15-second sample are ready in 31 seconds, down from about 55, and they

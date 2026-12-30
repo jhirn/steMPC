@@ -8,6 +8,7 @@
  "layout": "layout.conf",
  "art": "html",
  "targets": [
+  "armv7",
   "aarch64"
  ],
  "defines": {

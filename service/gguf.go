@@ -143,8 +143,9 @@ func halfOf(b uint16) uint16 {
 	return sign | (x>>7-112)<<10 | (x&0x7f)<<3
 }
 
-// toF16 converts a model's BF16 weights in place. Both take two bytes, so the file keeps its layout and size.
-func toF16(path string) error {
+// toF16 converts a model's BF16 weights in place. Both take two bytes, so the file keeps its layout and size. progress gets the bytes that
+// are on the drive.
+func toF16(path string, progress func(done int64)) error {
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		return err
@@ -159,6 +160,7 @@ func toF16(path string) error {
 		table[i] = halfOf(uint16(i))
 	}
 	buf := make([]byte, 1<<20)
+	var done, waits int64
 	for _, t := range m.tensors {
 		if t.kind != ggmlBF16 {
 			continue
@@ -175,6 +177,14 @@ func toF16(path string) error {
 				return err
 			}
 			at += int64(len(b))
+			done, waits = done+int64(len(b)), waits+int64(len(b))
+			if waits >= 16<<20 { // or all of it is written at the end, while the bar stands still
+				if err := f.Sync(); err != nil {
+					return err
+				}
+				waits = 0
+				progress(done)
+			}
 		}
 	}
 	for _, t := range m.tensors { // last, so that an interrupted conversion isn't taken for a finished one
