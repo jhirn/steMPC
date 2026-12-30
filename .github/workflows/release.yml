@@ -42,7 +42,7 @@ jobs:
           mise run --jobs 1 release
           mise run --jobs 1 release:gen1
       - name: Unpack them, to attest what is in them
-        run: for z in dist/*-mpc-*.zip; do unzip -q "$z" -d "unpacked/$(basename "$z" .zip)"; done
+        run: mkdir unpacked; for z in dist/*-mpc-*.zip; do unzip -q "$z" -d "unpacked/$(basename "$z" .zip)"; done
       - name: Checksums
         run: cd dist && sha256sum *-mpc-*.zip > SHA256SUMS && cat SHA256SUMS
       - name: Keep the zips with this run
