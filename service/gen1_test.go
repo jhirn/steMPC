@@ -235,7 +235,7 @@ func TestSizes(t *testing.T) {
 	kim := s.byID("kim-8bit")
 	s.command("open kim-8bit")
 	s.publish()
-	if !strings.Contains(s.last, "\tMel-Band Kim 8-bit\t457 MB\t") || !s.says("dsize=457 MB, kept as 233 MB") {
+	if !strings.Contains(s.last, "\tMel-Band Kim 8-bit\t457/233 MB\t") || !s.says("dsize=457 MB download, 233 MB converted") || !s.says("dltext=Needs 743 MB free") {
 		t.Fatal(s.last)
 	}
 	os.WriteFile(kim.path(s.modelDir()), nil, 0644)
@@ -341,5 +341,21 @@ func TestResumeConversion(t *testing.T) {
 	os.WriteFile(m.path(s.modelDir())+".gen1", []byte("x"), 0644) // not a whole one
 	if err := m.download(context.Background(), s.modelDir(), func(step, float64) {}); err != nil || !m.installed(s.modelDir()) {
 		t.Error(err)
+	}
+}
+
+// Without enough space a download doesn't start, and the list says why as well as the model's page.
+func TestNoRoom(t *testing.T) {
+	asGen1(t)
+	s, _ := newTestService(t)
+	s.models = []model{{ID: "big-8bit", Name: "Big", URL: "http://127.0.0.1:1/", Size: 1 << 50, Eight: 1 << 49}}
+	s.command("get big-8bit")
+	waitFor(t, s, "the refusal", func() bool { return !s.dlBusy && s.cancel == nil })
+	if !s.says("act=failed") || !strings.Contains(s.dlText, "1688849.9 GB needed, ") || !strings.HasSuffix(s.dlText, " free") || !s.says("dltext="+s.dlText) {
+		t.Fatal(s.dlText, s.last)
+	}
+	s.command("open big-8bit")
+	if !s.says("act=none") || !s.says("dltext="+s.dlText) {
+		t.Fatal(s.last)
 	}
 }

@@ -31,6 +31,15 @@ Do this with the zip GitHub built, on an empty project, before every release. Ti
 - [ ] Download to: goes through the drives; a model on a drive splits, and isn't listed as installed with the drive out
 - [ ] Stems are under their sample; the arrow folds them; both lists sort by their headers, and stay so after a restart
 
+**Merging**
+- [ ] MERGE: stems get a box, samples are dimmed, and after the first pick so are other samples' stems
+- [ ] Merge two stems: the new one is in the pool under the same sample, and plays
+- [ ] MERGE again without merging: back to splitting, with the same model and stems as before
+
+**Gen1**
+- [ ] MODELS shows both sizes; a download goes through its steps, and only the converted model is left
+- [ ] Cancel while it converts, then Resume: it converts without downloading again
+
 **Living with MPC**
 - [ ] Save the project with the plugin in it, load it again
 - [ ] Remove the plugin during a split: MPC stays fine

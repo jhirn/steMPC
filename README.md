@@ -2,6 +2,10 @@
 
 <p align="center"><i><b>v0.2.0</b> · <a href="https://open-mpc.github.io/#p-stempc"><b>Get it on Open MPC</b></a> · <a href="CHANGELOG.md">changelog</a> · <a href="docs/manual.md">manual</a></i></p>
 
+> [!NOTE]
+> This is the README for the development version, which has things that aren't released yet. For the version you can install now, read the
+> [v0.2.0 README](https://github.com/jhirn/steMPC/blob/v0.2.0/README.md).
+
 <p align="center"><img src="docs/screenshots/split.png" width="560" alt="The SPLIT screen: the sample pool with a sample's stems listed under it, six stem buttons and SPLIT"></p>
 
 ## But why?
@@ -11,9 +15,10 @@
 - Support for up to 6 stem groups: bass, drums, vocals, guitar, piano and other
   - (Roadmap) [Target specific instruments](docs/roadmap.md#single-instruments) with MVSep models
   - (Roadmap) [Take drum loops apart](docs/roadmap.md#drum-splitting) into kick, snare, cymbals and more
+- [Merge stems](docs/manual.md#merging-stems) back together, like everything except the drums
 - More models for vocals, reverb and noise, right in the plugin
-- Gen2 only for now, tested on the MPC Live III with MPC OS 3.11
-  - Working to bring it to [Gen1](docs/gen1.md) devices. Expect it to be slower, with the same quality
+- Runs on Gen2 and [Gen1](docs/manual.md#gen1), tested on the MPC Live III and MPC One+ with MPC OS 3.11
+  - Gen1 is slower: a 15-second sample takes a little over 3 minutes with 6 stems
 
 <table>
 <tr>
@@ -31,6 +36,7 @@
    Power the MPC off and on.
 2. Install from [Open MPC](https://open-mpc.github.io/#p-stempc), or copy `portable/jhirn - VST - steMPC` from the
    [latest release](https://github.com/jhirn/steMPC/releases/latest) into `VST2 Plugins` on the internal drive and restart.
+   Gen1 needs the `armv7` zip, Gen2 the `aarch64` one.
 3. Add **steMPC** as an insert effect and get **BS-RoFormer SW** (350 MB) under **MODELS**.
 4. Restart once more to connect it to the sample pool.
 
@@ -40,6 +46,7 @@ Playback stops during a split. Some models are non-commercial or state no licens
 
 - [Single instruments](docs/roadmap.md#single-instruments), like sax or violin
 - [Drums split](docs/roadmap.md#drum-splitting) into kick, snare, toms, hi-hat and cymbals
+- [Groups](docs/roadmap.md#groups), to get merged stems straight from a split
 - Stems on a new track with pads assigned
 - A 4-stem model with a clear license
 - Deeper splits of a stem
@@ -49,7 +56,7 @@ Playback stops during a split. Some models are non-commercial or state no licens
 
 ## Credits
 
-[MIT](LICENSE). Built on [BSRoformer.cpp](https://github.com/chenmozhijin/BSRoformer.cpp), [ggml](https://github.com/ggml-org/ggml),
+[MIT](LICENSE). Gen1 support by [anthonytheinventor](https://github.com/anthonytheinventor). Built on [BSRoformer.cpp](https://github.com/chenmozhijin/BSRoformer.cpp), [ggml](https://github.com/ggml-org/ggml),
 [BS-RoFormer](https://github.com/lucidrains/BS-RoFormer), [Lucide](https://lucide.dev) and
 [Open MPC](https://github.com/open-mpc/mpc-vst-plugins). Models belong to their authors.
 

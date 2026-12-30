@@ -7,7 +7,7 @@ The repository has to be public: the catalog needs it, and GitHub only attests b
 
 ## Every release
 
-1. Set `VERSION` and the version at the top of `README.md`, and date the version's section in `CHANGELOG.md`. Take Open MPC's current tools: put the newest `main` commit of
+1. Set `VERSION` and the version at the top of `README.md`, there also in the note's link to the released README (it works once the tag is there), and date the version's section in `CHANGELOG.md`. Take Open MPC's current tools: put the newest `main` commit of
    [open-mpc/mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins) in `tools/openmpc.sh`.
 2. `mise run ci`, commit, push.
 3. **Dry run:** `gh workflow run release.yml`. It builds the zip and keeps it with the run; it publishes and attests nothing.

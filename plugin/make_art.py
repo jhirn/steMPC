@@ -21,6 +21,9 @@ for name, w in (("line2", 1232),):
 SPEAKER = '<g transform="translate(24 17)" fill="none" stroke="#f2f2f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="#f2f2f4"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></g>'
 svg("aud.svg", 210, 58, box(210, 58, "#2a2b31", 6) + SPEAKER)
 svg("aud_on.svg", 210, 58, box(210, 58, "#5b6180", 6) + SPEAKER)
+MERGE = '<g transform="translate(24 17)" fill="none" stroke="#f2f2f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/></g>'
+svg("mrg.svg", 180, 58, box(180, 58, "#2a2b31", 6) + MERGE)
+svg("mrg_on.svg", 180, 58, box(180, 58, "#5b6180", 6) + MERGE)
 svg("group.svg", 190, 58, box(190, 58, "#2a2b31", 6))
 svg("group_on.svg", 190, 58, box(190, 58, "#5b6180", 6))
 svg("store.svg", 262, 94, box(262, 94, "#2a2b31", 6))
@@ -89,6 +92,16 @@ for name, size, color, shapes in (("arrow.png", 18, "#c7cce0", ("M4 15 12 7l8 8"
         art = f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>'
         im.paste(Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=art)))), (0, size * (i + 1)))
     im.save(name)
+# While merging: the box to pick a stem with (nothing, empty, ticked), and a shade over a row that can't be picked.
+im = Image.new("RGBA", (28, 28 * 3), (0, 0, 0, 0))
+for i, (fill, line, tick) in enumerate((("none", "#8d91a3", ""), ("#c7cce0", "#c7cce0", '<path d="m7.500 14.500 4.500 4.500 9-10" fill="none" stroke="#1c1c20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'))):
+    art = f'<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><rect x="2" y="2" width="24" height="24" rx="6" fill="{fill}" stroke="{line}" stroke-width="2"/>{tick}</svg>'
+    im.paste(Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=art)))), (0, 28 * (i + 1)))
+im.save("check.png")
+N = 14  # only the last is used, but MPC takes a strip that is wider than high for one with its frames side by side
+im = Image.new("RGBA", (792, 66 * N), (0, 0, 0, 0))
+ImageDraw.Draw(im).rectangle((0, 66 * (N - 1), 791, 66 * N - 2), fill=(28, 28, 32, 170))
+im.save("shade.png")
 # The box of a stem's switch: nothing where the model has no such stem, off, on.
 W, H = 190, 116
 im = Image.new("RGBA", (W, H * 3), (0, 0, 0, 0))

@@ -4,7 +4,9 @@
 
 - Pick a sample from the pool, choose stems, press SPLIT. The stems go into the pool and into `Samples/steMPC`.
 - Turning stems off doesn't make a split faster. A shorter sample does.
+- To put stems back together, tap MERGE under the pool.
 - WAV files up to 6 minutes. Playback stops during a split.
+- On a Gen1 MPC a split takes longer, and a download needs more free space than the model takes in the end. See [Gen1](#gen1).
 - If stems don't show up in the pool, restart the MPC and press ADD TO POOL.
 
 ## Stems
@@ -16,6 +18,16 @@
 - Silent stems are left out, and the screen says which.
 - Every split takes the same time, however many stems are on.
 - AUDITION plays the first minute of a sample, through the track steMPC is on. Tap again to stop.
+
+## Merging stems
+
+MERGE, under the pool, puts stems back together. For a loop without its drums, split it, tap MERGE, tick everything but the drums and press the big MERGE button.
+
+- Only stems of the same sample can go together, up to 6 at a time. Samples at the top level can't be picked. What can't be picked is dimmed.
+- The ones you picked show on the right. Tap one there, or its row, to take it out again.
+- The new stem is named after what's in it, "Night Drive Bass + Other (BS-RoFormer SW)", or "(Merged)" when the stems come from different models. The stems you merged stay in the pool.
+- If the sum would clip, it's turned down just enough to fit.
+- Tap MERGE under the pool again to go back to splitting.
 
 ## Models
 
@@ -51,12 +63,34 @@ a drive, its models can't be used until it's back.
 Earlier versions offered more vocal models that did nearly the same job. If you downloaded one of those, it stays in your list and keeps working until
 you remove it.
 
+A download shows how far it is, then "Checking the download". Without enough free space it doesn't start, and says how much is needed and how much is free.
+
 steMPC's engine reads RoFormer models in the GGUF format. The 4-stem models I found on Hugging Face, and those for more than 6 instruments, are only
 there as PyTorch files, which it can't read.
 
 > [!IMPORTANT]
 > The models are made by others and downloaded from Hugging Face, not from this project. Some are for non-commercial use only, and many state no
 > license at all. Check that before you release music made with one.
+
+## Gen1
+
+The Gen1 MPCs are the One, One+, Live, Live II, X, Key and Force. steMPC has its own engine for them. It has been tested on the One+.
+
+- **It's slower.** On a One+, a 15-second sample takes about 3 min 15 s with BS-RoFormer SW.
+- **Models are converted after the download**, to a version about half the size. You do this once for each model. Checking and converting the largest
+  ones takes about a minute and a half. If you cancel then, **Resume** goes on from the finished download.
+- **A download needs more free space than the model takes in the end**, because the download and the converted model are both there for a while:
+
+| Model | Download | Converted | Free space needed |
+|---|---|---|---|
+| BS-RoFormer Vocals | 102 MB | 53 MB | 208 MB |
+| BS-RoFormer SW | 350 MB | 179 MB | 582 MB |
+| The largest, like Denoise | 457 MB | 233 MB | 743 MB |
+
+The Size column in MODELS shows both, as "457/233 MB", until you have the model. Its page says how much free space it needs.
+
+Converted models have "8-bit" in their name, and so do their stems. A Gen2 MPC can't use them, so on a card that you move between the two,
+each uses its own.
 
 ## Limits
 
@@ -74,6 +108,7 @@ there as PyTorch files, which it can't read.
 | No file found for a sample | Save the project in MPC, then pick it again. steMPC finds a sample by its name, and doesn't search the big `Expansions` libraries |
 | Stop playback first | Stop the sequence and press TRY AGAIN |
 | Not enough free memory | Close other plugins or use a shorter sample |
+| N MB needed, N MB free | Make room, or choose another drive with **Download to** |
 | Download failed | Check the network and tap **Try again** or **Resume**; it carries on where it stopped |
 
 The service's log: `journalctl -u stempc`.

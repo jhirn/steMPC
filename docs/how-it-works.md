@@ -52,12 +52,18 @@ anymore, and are listed only on an MPC that has them. Nothing is asked of Huggin
 come as `BF16`, which the fast kernels don't take; the service turns those into `F16` after the download, in place, since both use two bytes.
 On a test mix the converted model's output was 58 dB from the original's.
 
+On a Gen1 MPC the service then has the engine make an 8-bit version, and removes the download. Until that is done the checked download is
+called `.gen1`, so a conversion that was broken off starts again from there. More in [gen1.md](gen1.md).
+
 **Splits.** A model always makes all its stems, so a split takes the same time however many are switched on. The ones that are off
 are not saved. For a model that only gives one, such as the vocals, what is left of the sample is the other. The list marks a
 sample as a stem when `Samples/steMPC` has a stem with its name and length. All of a sample's stems share a folder there. Its `.stempc.json`
 has the checksum of the sample's audio, and which model made which stem or found it silent. That is how a split knows what it can skip. Another
 sample of the same name, or an edited one, gets a folder and names with a number.
 When the stems would clip, all of them are turned down by the same amount, so they still add up to the original.
+
+**Merging.** The service adds up the picked stems' files and writes the sum beside them, turned down if it would clip. The name has the same form as a stem's, so the
+list puts it under the same sample. A file of that name with other audio is left alone, and the new one gets a number.
 
 ## Measured on an MPC Live III, MPC OS 3.11
 

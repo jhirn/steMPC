@@ -81,6 +81,7 @@ func (s *service) readPool() {
 		}
 	}
 	s.pool = l
+	s.dropPicks()
 	if !picked && s.sample != "" && s.cancel == nil { // another project
 		s.sample, s.name, s.preview = "", "", 0
 		if s.phase == "ready" || s.phase == "error" {
@@ -162,6 +163,9 @@ func (s *service) fold(row int) {
 // dropHidden lets go of the picked sample when it is folded away, so nothing acts on one that can't be seen. A split that
 // is running keeps its sample; this is called again after it.
 func (s *service) dropHidden() {
+	if s.cancel == nil {
+		s.dropPicks()
+	}
 	at := slices.IndexFunc(s.pool, func(p poolSample) bool { return p.name == s.name })
 	if s.cancel != nil || at < 0 || slices.ContainsFunc(s.tree(), func(n node) bool { return n.at == at }) {
 		return
@@ -404,11 +408,11 @@ func stemsFolder(sample string, drives []string) string {
 func (s *service) poolTitle() string {
 	switch {
 	case s.link < 0:
-		return "Restart MPC once to see your samples"
+		return "Restart MPC to see samples"
 	case s.link == 0:
 		return "Reading the sample pool"
 	case len(s.pool) == 0:
-		return "No samples in pool. Add one to the project."
+		return "No samples in pool. Add one."
 	}
 	return ""
 }

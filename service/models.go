@@ -100,6 +100,9 @@ const (
 	converting
 )
 
+// room is the free space a download needs. On a Gen1 MPC the download and the converted model are both there for a while.
+func (m model) room() int64 { return m.Size + m.Eight + 50<<20 }
+
 // download resumes a part file, checks the checksum, then puts the model in place. progress gets each step and how
 // much of it is done, from 0 to 1.
 func (m model) download(ctx context.Context, dir string, progress func(s step, done float64)) error {
@@ -127,8 +130,10 @@ func (m model) download(ctx context.Context, dir string, progress func(s step, d
 		have = 0
 	}
 	var fs syscall.Statfs_t
-	if syscall.Statfs(dir, &fs) == nil && int64(fs.Bavail)*int64(fs.Bsize) < m.Size-have+m.Eight+(50<<20) {
-		return fmt.Errorf("not enough space: %d MB needed", (m.Size-have+m.Eight)>>20)
+	if syscall.Statfs(dir, &fs) == nil {
+		if free := int64(fs.Bavail) * int64(fs.Bsize); free < m.room()-have {
+			return fmt.Errorf("%s needed, %s free", mb(m.room()-have), mb(free))
+		}
 	}
 	if done {
 		return convert()

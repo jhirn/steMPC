@@ -402,11 +402,16 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 		view, act = "detail", s.action(m)
 	} else if s.dlBusy {
 		act = "loading" // the list has a bar for it too
+	} else if s.dlText != "" {
+		act = "failed" // and says what went wrong
 	}
 	put("mview", view)
 	text := s.dlText
 	if text == "" {
 		text = map[string]string{"sure": "Remove this model?", "part": "Download not finished"}[act]
+		if act == "none" && m.Eight > 0 {
+			text = "Needs " + mb(m.room()) + " free"
+		}
 	}
 	put("dltext", text)
 	put("dlprogress", fmt.Sprintf("%.3f", s.dlProg))
@@ -418,7 +423,7 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 	if size := s.size(m); size > 0 {
 		text := mb(size)
 		if size != m.kept() {
-			text += ", kept as " + mb(m.kept())
+			text += " download, " + mb(m.kept()) + " converted"
 		}
 		put("dsize", text)
 	}
@@ -441,17 +446,29 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 		size, stems := "", ""
 		if m.Size > 0 {
 			size, stems = mb(s.size(m)), fmt.Sprint(len(m.names()))
+			if s.size(m) != m.kept() { // the download, and what is kept of it
+				size = strings.TrimSuffix(size, " MB") + "/" + mb(m.kept())
+			}
 		}
 		short, _ := m.terms()
 		state, does, look := s.button(m)
 		row(o, "model", state == "Selected", "open "+m.ID, m.Name, size, stems, short, state, does, fmt.Sprint(look), m.About)
 	}
 
-	put("umodel", s.model().Name)
-	names, off := s.model().shown(), s.off()
+	title, names, off := s.model().Name, s.model().shown(), s.off()
 	if len(s.model().wanted(off)) == len(names) {
 		off = nil
 	}
+	if s.merging {
+		title, names, off = "The originals stay", nil, nil
+		for _, n := range s.picks {
+			i := slices.IndexFunc(s.pool, func(p poolSample) bool { return p.name == n })
+			if i >= 0 {
+				names = append(names, s.pool[i].stem)
+			}
+		}
+	}
+	put("umodel", title)
 	for i := 0; i < maxStems; i++ {
 		name, on := "", "0"
 		if i < len(names) {

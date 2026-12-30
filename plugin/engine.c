@@ -36,12 +36,13 @@ static const char *TEXTS[T_COUNT] = {"status", "detail", "path", "umodel", "dlte
                                      "dabout", "dstems", "dsize", "dlicence", "dnote", "dby", "dlink", "store", "dstore"};
 
 /* parameters that show one of a few things; the service sends the word */
-enum { E_PHASE, E_MVIEW, E_ACT, E_AUDITION, E_COUNT };
-static const char *ENUMS[E_COUNT] = {"phase", "mview", "act", "audition"};
+enum { E_PHASE, E_MVIEW, E_ACT, E_AUDITION, E_MERGE, E_COUNT };
+static const char *ENUMS[E_COUNT] = {"phase", "mview", "act", "audition", "merge"};
 static const char *WORDS[E_COUNT][9] = {
-    {"model", "empty", "ready", "work", "done", "saved", "error"},
+    {"model", "empty", "ready", "work", "done", "saved", "error", "mready", "mwork"},
     {"list", "detail"},
-    {"hidden", "none", "part", "busy", "installed", "used", "sure", "loading"},
+    {"hidden", "none", "part", "busy", "installed", "used", "sure", "loading", "failed"},
+    {"off", "on"},
     {"off", "on"},
 };
 
@@ -263,7 +264,7 @@ static void follow_preview(st_t *s, const view_t *v, int *was) {
 }
 
 /* the pool's cells: name, picture, name of a stem under its sample, fold (0 none, 1 closed, 2 open), length, name of a stem
- * under a stem */
+ * under a stem, and while merging: 1 can be picked, 2 is picked, 3 can't be */
 static const char *pool_cell(const view_t *v, int i, int c) {
     return i < v->n[L_POOL] && v->row[L_POOL][i].cell[c] ? v->row[L_POOL][i].cell[c] : "";
 }
@@ -294,7 +295,7 @@ static void settle_tap(st_t *s, long long now) {
         int i = first_row(s, f->list) + f->row;
         if (i < s->v.n[f->list]) {
             if (f->list == L_POOL && f->side && atoi(pool_cell(&s->v, i, 3))) snprintf(c, sizeof c, "fold %d", i + 1);
-            else if (f->list == L_POOL && s->v.row[L_POOL][i].on && atomic_load(&s->playing)) { /* again: stop */
+            else if (f->list == L_POOL && !s->v.e[E_MERGE] && s->v.row[L_POOL][i].on && atomic_load(&s->playing)) { /* again: stop */
                 atomic_store(&s->stop, 1);
                 strcpy(c, "stop");
             } else if (f->list == L_POOL) snprintf(c, sizeof c, "row %d %s", i + 1, s->id);
@@ -477,7 +478,8 @@ static void set_param(void *inst, const char *key, const char *val) {
         else if (store >= 0) strcpy(c, "store");
         else if (group >= 0) snprintf(c, sizeof c, "group %d", i + 1);
         else if (i < OPTS) snprintf(c, sizeof c, "opt %d", i + 1);
-        else snprintf(c, sizeof c, "audition %s", s->id);
+        else if (i == OPTS) snprintf(c, sizeof c, "audition %s", s->id);
+        else strcpy(c, "merge");
         send_cmd(s, c);
         return;
     }
@@ -510,6 +512,8 @@ static int get_param(void *inst, const char *key, char *b, int n) {
         else if (!strcmp(rest, "_on")) r = snprintf(b, n, "%d", v->opt_on[i]);
     } else {
         if (!strcmp(key, "aud_1")) t = "AUDITION";
+        if (!strcmp(key, "mrg_1")) t = "MERGE";
+        if (!strcmp(key, "mrg_1_on")) r = snprintf(b, n, "%d", v->e[E_MERGE]);
         if (!strcmp(key, "aud_1_on")) r = snprintf(b, n, "%d", v->e[E_AUDITION]);
         for (i = 0; i < T_COUNT; i++) if (!strcmp(key, TEXTS[i])) t = v->text[i];
         for (i = 0; i < E_COUNT; i++) if (!strcmp(key, ENUMS[i])) r = snprintf(b, n, "%d", v->e[i]);
@@ -526,6 +530,11 @@ static int get_param(void *inst, const char *key, char *b, int n) {
         if ((i = row_key(key, "tagicon", &rest)) >= 0) {
             i += first_row(s, L_POOL);
             r = snprintf(b, n, "%.4f", icon(atoi(pool_cell(v, i, 1)), 0));
+        }
+        int check = row_key(key, "check", &rest); /* the box to pick a stem with, or a shade over a row that can't be picked */
+        if ((i = check >= 0 ? check : row_key(key, "shade", &rest)) >= 0) {
+            int mark = atoi(pool_cell(v, i + first_row(s, L_POOL), 6));
+            r = snprintf(b, n, "%.1f", check < 0 ? (mark == 3 ? 1.0f : 0.0f) : mark == 1 ? 0.5f : mark == 2 ? 1.0f : 0.0f);
         }
         int nest = row_key(key, "nest", &rest); /* a sample's arrow is at the left, a stem's a step further in */
         if ((i = nest >= 0 ? nest : row_key(key, "fold", &rest)) >= 0) {

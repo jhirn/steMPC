@@ -36,6 +36,8 @@ type service struct {
 	sample   string // the picked sample's file
 	name     string // and its name in the pool
 	info     wavInfo
+	merging  bool     // the list is there to pick stems to merge
+	picks    []string // their names
 	cancel   context.CancelFunc
 	preview  int // number of the last preview, for playTo; 0 = stopped
 	previews int
@@ -99,6 +101,10 @@ func (s *service) publish() {
 	if phase == "ready" && s.tooDeep() {
 		phase, status = "empty", "Already split twice"
 	}
+	if s.merging {
+		phase, status = s.mergePhase()
+	}
+	put("merge", map[bool]string{true: "on", false: "off"}[s.merging])
 	put("phase", phase)
 	put("status", status)
 	put("detail", s.detail)
@@ -115,7 +121,14 @@ func (s *service) publish() {
 		p := s.pool[t.at]
 		var at [maxDeep + 1]string // the screen has a text for each level
 		at[t.deep] = p.name
-		row(&o, "pool", p.name == s.name, at[0], strconv.Itoa(iconOf(p.stem)), at[1], strconv.Itoa(t.fold), p.length(), at[2])
+		on, mark := p.name == s.name, s.mark(t)
+		if s.merging {
+			on = mark == 2
+			if t.deep > 0 {
+				t.fold = 0 // its box is there
+			}
+		}
+		row(&o, "pool", on, at[0], strconv.Itoa(iconOf(p.stem)), at[1], strconv.Itoa(t.fold), p.length(), at[2], strconv.Itoa(mark))
 	}
 	if o.String() == s.last {
 		return
@@ -182,6 +195,14 @@ func (s *service) command(c string) {
 		if n < 1 || n > len(t) {
 			return
 		}
+		if s.merging {
+			to := ""
+			if len(f) > 2 {
+				to = f[2]
+			}
+			s.pickToMerge(t[n-1], to)
+			return
+		}
 		i := t[n-1].at
 		s.pick(i)
 		if s.Audition && len(f) > 2 {
@@ -196,7 +217,15 @@ func (s *service) command(c string) {
 		} else if i := slices.IndexFunc(s.pool, func(p poolSample) bool { return p.name == s.name }); i >= 0 {
 			s.play(i, arg)
 		}
+	case "merge":
+		s.setMerging(!s.merging)
 	case "opt":
+		if s.merging {
+			if n > 0 && n <= len(s.picks) {
+				s.picks = slices.Delete(s.picks, n-1, n)
+			}
+			return
+		}
 		s.toggle(n - 1)
 	case "open":
 		s.lookAt(strings.TrimPrefix(c, "open "))
@@ -227,6 +256,12 @@ func (s *service) command(c string) {
 		}
 	case "start":
 		switch {
+		case s.merging:
+			if len(s.picks) > 1 {
+				s.phase, s.status, s.preview = "work", "Merging", 0
+				s.previews++
+				s.background(s.doMerge)
+			}
 		case s.phase == "model":
 		case !s.has(s.model()): // its drive was pulled out
 			gone := s.model().Name

@@ -83,6 +83,14 @@ Kick, snare, toms, hi-hat and cymbals. Ride and crash share the cymbals stem.
    MODELS would get a Drums button.
 7. **The license.** We haven't found one stated for this model. That has to be settled, or shown clearly in MODELS, before it's offered.
 
+## Groups
+
+**Status:** not started. Merging, which it needs, is there.
+
+Choose on the SPLIT page which stems belong together, and get each group as one stem: drums and bass in one, the rest in another. Each group
+would have its own color. The model still makes all its stems, so a split takes the same time. Until then you can split first and then
+[merge](manual.md#merging-stems).
+
 ## Splitting a stem further
 
 A stem can be split once more, and its parts go one level below it in the pool list. That's as deep as it goes for now. To go further, you

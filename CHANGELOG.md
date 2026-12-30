@@ -7,14 +7,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 
 ### Added
 
+- MERGE: pick two or more stems of a sample and get them back as one, like everything except the drums. The originals stay.
 - Gen1 (32-bit) MPCs, in a zip of their own (`-mpc-armv7.zip`): the same models in smaller 8-bit versions,
   on a new engine written for their processor. A 15-second sample takes about 3 min 15 s with 6 stems on an MPC One+.
+  By [anthonytheinventor](https://github.com/anthonytheinventor). MODELS shows the size of the download and of the converted model, and how much free space it needs.
 - The model list shows a bar while a model downloads, and the bar also moves while the download is checked and, on Gen1, converted.
 
 ### Changed
 
 - The stems are saved one at a time, so a long sample needs less memory at the end.
 - A split says before it starts when there isn't enough space for its working files.
+- When a download can't start or fails, the model list says why. It only said "Try again".
+- The message about too little space for a download gives the right number, and how much is free.
 
 ## [0.2.0] - 2026-12-28
 
