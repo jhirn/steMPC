@@ -3,6 +3,6 @@
   "style": "utility",
   "tags": ["ai", "sampling", "vocal", "drums", "files"],
   "license": "MIT",
-  "summary": "Splits a pool sample into up to 6 stems on the MPC and adds them to the pool. Choose your model, downloaded from Hugging Face (100 to 460 MB each). Playback stops while it works. Writes a controller script outside its folder and needs one MPC restart. Requires MPC OS 3.11 with Unverified Controller Scripts on. Tested on the MPC Live III and One+. Gen1 is much slower: about 3 minutes for a 15-second sample with 6 stems.",
+  "summary": "Splits a pool sample into up to 6 stems on the MPC. Models come from Hugging Face (100-460 MB each). Playback stops while it works. Writes a controller script outside its folder and needs one MPC restart. Requires MPC OS 3.11 with Unverified Controller Scripts on. Tested on the Live III; Gen1 by its developer on a One+. Gen1 is about 6x slower.",
   "screenshot": "https://raw.githubusercontent.com/jhirn/steMPC/v0.3.0/docs/screenshots/split.png",
   "asset_pattern": "steMPC-*-mpc-armv7.zip" }
