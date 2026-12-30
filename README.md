@@ -12,8 +12,8 @@
   - (Roadmap) [Target specific instruments](docs/roadmap.md#single-instruments) with MVSep models
   - (Roadmap) [Take drum loops apart](docs/roadmap.md#drum-splitting) into kick, snare, cymbals and more
 - More models for vocals, reverb and noise, right in the plugin
-- Gen2, tested on the MPC Live III with MPC OS 3.11
-- [Gen1](docs/gen1.md) with the 6-stem model, tested on the MPC One+ with MPC OS 3.11. It's slower: a 15-second sample takes a little over 3 minutes. The other models are there too, in smaller 8-bit versions
+- Gen2 only for now, tested on the MPC Live III with MPC OS 3.11
+  - Working to bring it to [Gen1](docs/gen1.md) devices. Expect it to be slower, with the same quality
 
 <table>
 <tr>
