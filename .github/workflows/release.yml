@@ -34,6 +34,9 @@ jobs:
       - uses: jdx/mise-action@v5
       - name: Checks
         run: mise run --jobs 1 ci
+      - uses: docker/setup-qemu-action@v4 # Gen1's plugin is built in a 32-bit container, which these machines can't run
+        with:
+          platforms: arm
       - name: Build and package
         run: |
           mise run --jobs 1 release
