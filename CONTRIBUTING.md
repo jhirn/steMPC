@@ -5,7 +5,7 @@
 You need [mise](https://mise.jdx.dev) and Docker. mise installs Go, Lua, Python and stylua. A checkout builds on macOS and Linux.
 
 ```sh
-mise run ci        # lint and all tests, no MPC needed: what GitHub runs after a merge and for a release
+mise run ci        # lint and all tests, no MPC needed: what GitHub runs on pull requests and for a release
 mise run release   # build everything and package build/dist/steMPC-<version>-mpc-aarch64.zip
 mise run preview   # draw the plugin's screen to tmp/page_*.png
 ```

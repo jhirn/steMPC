@@ -1,10 +1,8 @@
 name: Desktop
 
-# Splits a test clip on each kind of computer desktop/stems.py is for, after a pull request that changes it is merged or gets the label run-ci, or by hand.
+# Splits a test clip on each kind of computer desktop/stems.py is for, on a pull request that changes it, or by hand.
 on:
   pull_request:
-    types: [closed, labeled]
-    branches: [main]
     paths: ["desktop/stems.py", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
@@ -13,7 +11,6 @@ permissions:
 
 jobs:
   split:
-    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'closed' && github.event.pull_request.merged) || github.event.label.name == 'run-ci'
     strategy:
       fail-fast: false
       matrix:
@@ -24,8 +21,6 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }} # what was merged; empty when started by hand
       - uses: jdx/mise-action@v5
         with:
           install: false
