@@ -26,5 +26,6 @@ jobs:
           install: false
       - run: |
           cd "$RUNNER_TEMP" # away from the repository's own mise.toml, as for someone without it
-          mise x uv -- uv run "$GITHUB_WORKSPACE/desktop/stems.py" --clips clips/metal.wav
+          mise x uv -- uv run --with numpy --with soundfile --with soxr python "$GITHUB_WORKSPACE/tools/bench/bench.py" clips
+          mise x uv -- uv run "$GITHUB_WORKSPACE/desktop/stems.py" clips/metal.wav
           test "$(ls "metal stems" | wc -l)" -eq 6

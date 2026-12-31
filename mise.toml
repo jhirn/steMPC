@@ -12,7 +12,7 @@ stylua = { version = "2", os = ["macos", "linux"] }
 STEMMER_REPO = "jhirn/steMPC"
 
 [task_config]
-includes = ["desktop/tasks.toml"]
+includes = ["desktop/tasks.toml", "tools/bench/tasks.toml"]
 
 # ------------------------------------------------------------------ build ---
 
@@ -27,7 +27,7 @@ outputs = ["build/gen2/bs_roformer-cli"]
 run = "engine/gen2/build.sh"
 
 [tasks."build:desktop"]
-description = "Build both engines for this computer, macOS or Linux, for mise run separate:mpc"
+description = "Build both engines for this computer, macOS or Linux, for mise run bench:separate"
 sources = ["engine/**/*"]
 outputs = ["build/desktop/bs_roformer-cli", "build/desktop/gen1"]
 run = ["engine/gen2/build.sh desktop", "engine/gen1/build.sh desktop"]

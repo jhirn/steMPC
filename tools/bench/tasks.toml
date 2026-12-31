@@ -1,0 +1,12 @@
+#  Comparing what the MPCs make, for development. mise.toml includes this file. Results: docs/benchmarks.md
+
+["bench:separate"]
+description = "Split as a Gen2 MPC does, or with --gen1 as a Gen1 MPC does (macOS, Linux): mise run bench:separate song.wav"
+depends = ["build:desktop"]
+dir = "{{cwd}}"
+run = 'uv run -q --with numpy --with soundfile --with soxr python "{{config_root}}/tools/bench/bench.py" separate'
+
+["bench:quality"]
+description = "Split the test clips as Gen2, Gen1 and the desktop do, into build/bench, and print the quality table"
+depends = ["build:desktop"]
+run = "uv run -q --with numpy --with soundfile --with soxr python tools/bench/bench.py quality"

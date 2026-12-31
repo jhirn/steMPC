@@ -5,7 +5,6 @@
 """Splits songs into 6 stems on a computer: bass, drums, vocals, guitar, piano and other. Windows, macOS and Linux PCs; no MPC needed.
 
   uv run stems.py song.mp3 ...     the stems go in "song stems", in the folder you are in
-  uv run stems.py --clips          download three test clips that are hard to split into "clips"
 
 The first run downloads the engine (under 1 MB) and the model (350 MB) to ~/.cache/stempc.
 """
@@ -14,7 +13,7 @@ import argparse, hashlib, os, pathlib, platform, re, stat, subprocess, sys, tarf
 import numpy, soundfile, soxr
 
 HOME = pathlib.Path(os.environ.get("STEMPC_HOME", pathlib.Path.home() / ".cache/stempc"))
-RATE, CHUNK, CROSSFADE = 44100, 176400, 14336  # as on the MPC: service/job.go
+RATE = 44100
 
 # The engine steMPC's own is made from, as its author builds it. The PC ones need AVX2. The one for Linux on ARM is left out: it needs SVE,
 # which few such computers have.
@@ -29,17 +28,6 @@ ENGINES = {
 MODEL = ("https://huggingface.co/studio409/BSRoformer-SW-6Stem-GGUF/resolve/fcb2eb0f60cb1135a4cdffe6c40de43c53ee07a9/bs_roformer_sw_6stem-F16.gguf",
          "f4bb0d024db4cbb1d38c043652f7277d830e25babafcf013403ee7344641a82a")
 STEMS = ["Bass", "Drums", "Other", "Vocals", "Guitar", "Piano"]
-
-# Recordings that are hard to split, each with where its busiest 15 seconds start.
-CLIPS = [
-    # Distorted guitars over bass and drums. Once More Metal by nene, CC0: https://opengameart.org/node/165075
-    ("metal", 13, "https://opengameart.org/sites/default/files/once_more_metal.wav", "ae26bbdf270f0dccb75409a5f3552e43fad64a28b05c30111a74cfa73ced0d02"),
-    # Vocals against guitars. Who's Listening Now? by The Maravines, marked public domain: https://archive.org/details/MARAV003A
-    ("vocals and guitars", 148, "https://archive.org/download/MARAV003A/04%20Who%27s%20Listening%20Now-.wav", "48dae667d54667785580cef85ca0ae0a19788e809a563cd877c437977df62656"),
-    # A big band, whose horns have no stem of their own. The Gospel Truth by The U.S. Army Blues, marked public domain:
-    # https://archive.org/details/TheGospelTruthFullBand
-    ("big band", 158, "https://archive.org/download/TheGospelTruthFullBand/the-gospel-truth-full-band.mp3", "922f833d5b456fefbb8f24f42793372316473d6fe0747b39bcb58807fdea8b7e"),
-]
 
 
 def fetch(url, sha256, to):
@@ -98,81 +86,46 @@ def read(path):
     return x if rate == RATE else soxr.resample(x, rate, RATE)
 
 
-def eight_bit(cli, model):
-    """The model as a Gen1 MPC converts it."""
-    small = model.with_name("bs_roformer_sw_6stem-8bit.gguf")
-    if not small.exists():
-        print("converting the model to 8 bits, once")
-        part = small.with_name(small.name + ".part")
-        subprocess.run([cli, "-make", model, part], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        part.replace(small)
-    return small
-
-
-def split(path, cli, model, threads, kind=""):
+def split(path, cli, model, out, settings=(), processor=False):
     x = read(path)
-    out = pathlib.Path(f"{path.stem}{kind} stems")
-    env = os.environ | {"BSR_XFADE": str(CROSSFADE)}  # for steMPC's own build of the engine; the author's doesn't know it
-    env |= {"DYLD_LIBRARY_PATH": str(cli.parent), "LD_LIBRARY_PATH": str(cli.parent)}
-    if threads:
-        env |= {"BSR_FORCE_CPU": "1", "BSR_THREADS": str(threads)}
+    env = os.environ | {"DYLD_LIBRARY_PATH": str(cli.parent), "LD_LIBRARY_PATH": str(cli.parent)}
+    if processor:
+        env["BSR_FORCE_CPU"] = "1"
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         soundfile.write(tmp / "in.wav", x, RATE, "FLOAT")
         start, said = time.time(), b""
-        p = subprocess.Popen([cli, model, tmp / "in.wav", tmp / "out.wav", "--chunk-size", str(CHUNK), "--overlap", "1"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        p = subprocess.Popen([cli, model, tmp / "in.wav", tmp / "out.wav", *settings], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         while b := p.stdout.read1(4096):
             said = (said + b)[-4000:]
             if done := re.findall(rb"(\d+(?:\.\d+)?) ?%", said):
                 show(f"{path.name}: {float(done[-1]):.0f} %")
         show()
-        if p.wait() and "BSR_FORCE_CPU" not in env:
+        if p.wait() and not processor:
             print(f"{path.name}: the graphics chip didn't work, trying the processor")
-            return split(path, cli, model, os.cpu_count())
+            return split(path, cli, model, out, settings, processor=True)
         if p.returncode:
             sys.exit(f"{path.name}: the engine stopped ({p.returncode})\n{said.decode(errors='replace')}")
         took = time.time() - start
-        out.mkdir(exist_ok=True)
+        out.mkdir(parents=True, exist_ok=True)
         for i, stem in enumerate(STEMS):
             y, _ = soundfile.read(tmp / f"out_stem_{i}.wav", dtype="float32")
             soundfile.write(out / f"{stem}.wav", y, RATE, "FLOAT")
     print(f'{path.name}: {len(x) / RATE:.0f} s of audio in {took:.1f} s, stems in "{out}"')
-
-
-def clips():
-    folder = pathlib.Path("clips")
-    folder.mkdir(exist_ok=True)
-    for name, start, url, sha256 in CLIPS:
-        if (folder / f"{name}.wav").exists():
-            continue
-        with tempfile.TemporaryDirectory() as tmp:
-            song = fetch(url, sha256, pathlib.Path(tmp) / (name + pathlib.Path(url).suffix))
-            x, rate = soundfile.read(song, start=start * RATE, frames=15 * RATE, always_2d=True)
-        soundfile.write(folder / f"{name}.wav", x, rate, "PCM_16")  # what an MPC loads
-    print(f'the test clips are in "{folder}"')
+    return took
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("songs", nargs="*", type=pathlib.Path)
-    a.add_argument("--clips", action="store_true", help="download the test clips")
-    a.add_argument("--mpc", type=pathlib.Path, metavar="FOLDER", help="use the MPC's own engine, built in this folder")
-    a.add_argument("--gen1", action="store_true", help="with --mpc: the engine and 8-bit model of the Gen1 MPCs")
     a = a.parse_args()
-    if a.gen1 and not a.mpc:
-        sys.exit("--gen1 goes with separate:mpc")
-    if a.clips:
-        clips()
-    elif not a.songs:
+    if not a.songs:
         sys.exit("which song? For example: uv run stems.py song.mp3")
     if missing := [str(s) for s in a.songs if not s.is_file()]:
         sys.exit("no such file: " + ", ".join(missing))
-    if a.songs:
-        cli, model = a.mpc.resolve() / ("gen1" if a.gen1 else "bs_roformer-cli") if a.mpc else engine(), fetch(*MODEL, HOME / MODEL[0].rsplit("/", 1)[1])
-        if a.gen1:
-            model = eight_bit(cli, model)
-        for s in a.songs:
-            split(s, cli, model, 8 if a.mpc else None, " gen1" if a.gen1 else " gen2" if a.mpc else "")
+    cli, model = engine(), fetch(*MODEL, HOME / MODEL[0].rsplit("/", 1)[1])
+    for s in a.songs:
+        split(s, cli, model, pathlib.Path(f"{s.stem} stems"))
 
 
 if __name__ == "__main__":

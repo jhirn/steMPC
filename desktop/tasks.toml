@@ -5,12 +5,6 @@ description = "Split songs into 6 stems on this computer: mise run separate inpu
 dir = "{{cwd}}"
 run = 'uv run -q "{{config_root}}/desktop/stems.py"'
 
-["separate:mpc"]
-description = "The same with the engine and settings of the Gen2 MPCs, or the Gen1 ones with --gen1 (macOS, Linux)"
-depends = ["build:desktop"]
-dir = "{{cwd}}"
-run = 'uv run -q "{{config_root}}/desktop/stems.py" --mpc "{{config_root}}/build/desktop"'
-
 # ------------ other models, on an Apple Silicon Mac's graphics chip (MLX) ---
 
 ["models:sw"]
