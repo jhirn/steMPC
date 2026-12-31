@@ -33,7 +33,9 @@ func (s *service) heard(line string) {
 	defer s.ear.Unlock()
 	switch {
 	case kind == "pool": // it changed; before a plugin was opened nobody needs to know
-		if s.listening.Load() {
+		if s.listening.Load() && f[0] == "opened" {
+			go s.opened()
+		} else if s.listening.Load() {
 			go s.readPool()
 		}
 	case kind == "part" && len(f) == 2 && f[0] == s.job:

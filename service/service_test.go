@@ -336,6 +336,43 @@ func TestFindFile(t *testing.T) {
 	}
 }
 
+func TestEdited(t *testing.T) {
+	d := t.TempDir()
+	drives, now := []string{d}, time.Now()
+	put := func(v float32, age time.Duration, at ...string) string {
+		f := filepath.Join(append([]string{d}, at...)...)
+		os.MkdirAll(filepath.Dir(f), 0755)
+		x := make([]float32, 100)
+		x[3] = v
+		if err := writeWav(f, x, x, false, 1); err != nil {
+			t.Fatal(err)
+		}
+		os.Chtimes(f, now.Add(age), now.Add(age))
+		return f
+	}
+	p := poolSample{name: "Loop", frames: 100}
+	check := func(what, from, want string) {
+		t.Helper()
+		if got := current(p, from, drives); got != want {
+			t.Error(what, got)
+		}
+	}
+	file := put(0.5, -time.Hour, "Samples", "Loop.wav")
+	check("not edited", file, file)
+	put(0.5, time.Minute, "MPC Documents", "Projects", "X_[ProjectData]", "Loop.wav")
+	check("a copy of it in a project", file, file)
+	edit := put(-0.5, 2*time.Minute, "MPC Documents", "Temporary Files", "Temporary Samples", "6994.wav")
+	check("edited", file, "")
+	check("the edit itself", edit, edit)
+	mine := put(-0.5, 3*time.Minute, "MPC Documents", "Projects", "X_[ProjectData]", "Loop.wav")
+	xpj := filepath.Join(d, "MPC Documents", "Projects", "X.xpj")
+	os.WriteFile(xpj, nil, 0644)
+	os.Chtimes(xpj, now.Add(3*time.Minute), now.Add(3*time.Minute))
+	check("saved", file, mine)
+	os.Remove(edit)
+	check("saved, and the temporary file is gone", file, mine)
+}
+
 func TestDownload(t *testing.T) {
 	body := testGGUF("bs_roformer", 1, ggmlF16, 350000)
 	cut := true

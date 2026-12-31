@@ -12,7 +12,7 @@ local TICK_MS = 150
 local LOOK_EVERY = 4 -- idle ticks between looks at the pool
 
 local dir, job, doneId, waited = nil, nil, nil, 0
-local seen, idle = nil, 0
+local seen, idle, screen = nil, 0, nil
 
 local function log(msg)
 	print("stempc: " .. tostring(msg))
@@ -51,6 +51,15 @@ local function poolNames()
 end
 
 local function watchPool() -- tell the service when the project's samples change
+	-- An edited sample keeps its name, so names alone don't show it. Editing is done on another screen: look again on the way back.
+	local _, popup = pcall(function()
+		return mpc.engineMode.CurrentPopup.value
+	end)
+	local opened = popup ~= screen and popup == "Insert Effect Parameter Edit"
+	screen = popup
+	if opened then
+		log("pool opened")
+	end
 	idle = idle + 1
 	if idle % LOOK_EVERY ~= 1 then
 		return

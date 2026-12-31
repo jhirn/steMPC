@@ -120,6 +120,7 @@ steMPC works the same on a Gen1 MPC, but takes longer, and a download needs more
 | Restart MPC once | Check **Unverified Controller Scripts** (step 1 of [Install](../README.md#install)), then restart the MPC |
 | N stems saved, not in the pool yet | The split worked. Press ADD TO POOL, after a restart if it asks for one |
 | No file found for a sample | Save the project in MPC, then pick it again. steMPC finds a sample by its name, or a new recording by its length, and doesn't search the big `Expansions` libraries |
+| This project has unsaved edits | A sample of that length was reversed, normalized or changed in another way in Sample Edit. Save the project in MPC, then pick it again, so steMPC doesn't split the old version |
 | Only in this project | Save the sample from MPC's sample editor first, then pick it again |
 | Stop playback first | Stop the sequence and press TRY AGAIN |
 | Not enough free memory | Close other plugins or use a shorter sample |

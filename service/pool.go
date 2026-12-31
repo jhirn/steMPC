@@ -90,6 +90,27 @@ func (s *service) readPool() {
 	}
 }
 
+// opened is when the plugin's screen comes up. Samples may have been edited meanwhile, so what is known of their files is
+// checked again when they are picked, and the picked one right away, so that its old audio isn't split.
+func (s *service) opened() {
+	s.readPool()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.recheck = map[string]bool{}
+	for _, p := range s.pool {
+		s.recheck[p.name] = true
+		if path := s.sample; path != "" && p.name == s.name && s.cancel == nil {
+			s.locate(p, func(now, _ string) {
+				if now == path || s.sample != path || s.cancel != nil {
+					return
+				}
+				s.sample, s.name, s.preview = "", "", 0
+				s.settle()
+			})
+		}
+	}
+}
+
 // node is a row of the list: a sample, with the stems made from it under it.
 type node struct {
 	at   int // in s.pool
@@ -203,23 +224,24 @@ func (s *service) pick(i int) {
 	if s.phase == "ready" {
 		s.status = "Looking for its file"
 	}
-	s.locate(p, func(path string) {
+	s.locate(p, func(path, problem string) {
 		if id != s.finding || s.cancel != nil {
 			return // another one was picked
 		}
 		if path == "" {
 			s.name = ""
-			s.fail("No file found for "+p.name, "Save the project in MPC, then pick it again")
+			s.fail(problem, "Save the project in MPC, then pick it again")
 			return
 		}
 		s.choose(path)
 	})
 }
 
-// locate looks for a sample's file and calls found with it, or with "", at once or later; s.mu is held then, as it is now.
-func (s *service) locate(p poolSample, found func(path string)) {
-	if p.path != "" && p.is(p.path) {
-		found(p.path)
+// locate looks for a sample's file and calls found with it, or with "" and why, at once or later; s.mu is held then, as it
+// is now.
+func (s *service) locate(p poolSample, found func(path, problem string)) {
+	if p.path != "" && !s.recheck[p.name] && p.is(p.path) {
+		found(p.path, "")
 		return
 	}
 	places := []string{}
@@ -228,16 +250,27 @@ func (s *service) locate(p poolSample, found func(path string)) {
 	}
 	go func() {
 		start := time.Now()
-		path := findFile(p, places, s.drives(), false)
+		path, problem := p.path, ""
+		if path == "" || unsaved(path) || !p.is(path) {
+			path = findFile(p, places, s.drives(), false)
+		}
+		if path == "" {
+			problem = "No file found for " + p.name
+		} else if path = current(p, path, s.drives()); path == "" {
+			problem = "This project has unsaved edits"
+		}
 		log.Printf("looked for a pool sample's file for %.1f s, found: %v", time.Since(start).Seconds(), path != "")
 		s.mu.Lock()
 		defer s.mu.Unlock()
+		if path != "" {
+			delete(s.recheck, p.name)
+		}
 		for i := range s.pool {
-			if path != "" && s.pool[i].name == p.name {
+			if path != "" && s.pool[i].name == p.name && s.pool[i].frames == p.frames {
 				s.pool[i].path = path
 			}
 		}
-		found(path)
+		found(path, problem)
 		s.publish()
 	}()
 }
@@ -292,12 +325,12 @@ func (s *service) play(i int, to string) {
 	s.previews++
 	id := s.previews
 	s.preview = 0
-	s.locate(p, func(path string) {
+	s.locate(p, func(path, problem string) {
 		if id != s.previews {
 			return
 		}
 		if path == "" {
-			s.fail("No file found for "+p.name, "Save the project in MPC, then play it again")
+			s.fail(problem, "Save the project in MPC, then play it again")
 			return
 		}
 		go s.doPreview(path, to, id)
@@ -415,9 +448,81 @@ func findUnsaved(want poolSample, drives []string) (found string) {
 	return
 }
 
+// started is about when MPC did. A copy in a project saved before that may be from another project than the open one.
+var started = time.Now()
+
+// current checks a file found by name and length against edits like Reverse and Normalize, which change neither. MPC writes
+// an edited sample to a temporary file, and to the project's folder when that is saved. It returns the file to use, or ""
+// when there is an edit of this length that isn't saved: its file doesn't say which sample it is.
+func current(want poolSample, path string, drives []string) string {
+	if unsaved(path) {
+		if findUnsaved(want, drives) != path {
+			return ""
+		}
+		return path
+	}
+	mod := func(p string) time.Time {
+		if i, err := os.Stat(p); err == nil {
+			return i.ModTime()
+		}
+		return time.Time{}
+	}
+	newest := mod(path)
+	var saved time.Time // the last time a project was
+	for _, d := range drives {
+		filepath.WalkDir(filepath.Join(d, "MPC Documents"), func(p string, e os.DirEntry, err error) error {
+			if err != nil || e.IsDir() {
+				return nil
+			}
+			x := filepath.Ext(p)
+			switch {
+			case strings.EqualFold(x, ".xpj"):
+				if t := mod(p); t.After(saved) {
+					saved = t
+				}
+			case strings.EqualFold(x, ".wav") && strings.EqualFold(strings.TrimSuffix(e.Name(), x), want.name) && inProject(p) && !unsaved(p):
+				if t := mod(p); t.After(started) && t.After(newest) && want.is(p) && !sameAudio(p, path) {
+					path, newest = p, t
+				}
+			}
+			return nil
+		})
+	}
+	for _, d := range drives {
+		l, _ := filepath.Glob(filepath.Join(d, "MPC Documents", "Temporary Files", "Temporary Samples", "*.wav"))
+		for _, p := range l {
+			if w, err := wavHeader(p); err == nil && w.frames == want.frames && mod(p).After(saved) && !sameAudio(p, path) {
+				return ""
+			}
+		}
+	}
+	return path
+}
+
+// sameAudio compares what two files of a length sound like; the one MPC wrote may have other bits per sample.
+func sameAudio(a, b string) bool {
+	al, ar, err := readStereoMax(a, previewSeconds)
+	if err != nil {
+		return false
+	}
+	bl, br, err := readStereoMax(b, previewSeconds)
+	if err != nil || len(al) != len(bl) {
+		return false
+	}
+	for i := range al {
+		if d, e := al[i]-bl[i], ar[i]-br[i]; max(d, -d, e, -e) > 0.002 {
+			return false
+		}
+	}
+	return true
+}
+
+// unsaved is whether MPC has a file there only until the project is saved.
+func unsaved(path string) bool { return strings.Contains(path, "/Temporary Files/") }
+
 // inProject is whether a file belongs to a project, or is there only until one is saved.
 func inProject(path string) bool {
-	return strings.Contains(path, "Data]/") || strings.Contains(path, "/Temporary Files/")
+	return strings.Contains(path, "Data]/") || unsaved(path)
 }
 
 // stemsFolder is where a sample's stems are saved: on its own drive, not beside it, since that may be a project's folder,

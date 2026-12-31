@@ -27,6 +27,7 @@ type service struct {
 	folded   map[string]bool // samples whose stems aren't shown
 	focus    string          // the plugin scrolls to this sample when it shows up
 	finding  int             // number of the last search for a file
+	recheck  map[string]bool // samples that may have been edited since their file was found
 	drives   func() []string
 	stems    []made // of the last split; kept across restarts
 	pending  bool   // they are not in the pool yet
