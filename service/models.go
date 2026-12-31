@@ -35,7 +35,7 @@ type model struct {
 //go:embed catalog.json
 var catalogJSON []byte
 
-// models is written by tools/models.py. The first is the default.
+// models is written by tools/models/catalog.py. The first is the default.
 var models = func() (l []model) {
 	if err := json.Unmarshal(catalogJSON, &l); err != nil {
 		panic(err)

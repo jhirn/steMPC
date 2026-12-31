@@ -1,4 +1,4 @@
-# Makes a built skin's invisible sliders into rows to tap and to drag: python tools/touch_rows.py "<skin folder>/Plugin Skins"
+# Makes a built skin's invisible sliders into rows to tap and to drag: python plugin/touch_rows.py "<skin folder>/Plugin Skins"
 # Open MPC's screen builder has no such control. Each slider_v of the layout keeps only its touch part: a filmstrip that shows
 # nothing, turned by dragging, on a component that also switches when it is touched. The two are parameters of their own (mtap_3,
 # mdrag): touching sets a parameter to its end, so a drag of the same one would have nowhere to go. See tap() in plugin/engine.c.
@@ -13,7 +13,7 @@ def empty_png(w, h):
 
 
 skin = pathlib.Path(sys.argv[1])
-params = [p["key"] for p in json.loads((pathlib.Path(__file__).resolve().parent.parent / "plugin/params.json").read_text())["params"]]
+params = [p["key"] for p in json.loads((pathlib.Path(__file__).resolve().parent / "params.json").read_text())["params"]]
 path = skin / "TUI.json"
 tui = json.loads(path.read_text())
 TALL = 20  # MPC turns a value by 1 / the control's height for a pixel: 20 rows of travel, to have enough for the whole screen

@@ -1,15 +1,18 @@
-# Splits files with models that mlx-audio-separator doesn't list.
-#   python split.py drumsep file.wav...              kick, snare, toms, hh and cymbals in one go, with jarredou's newer DrumSep
-#   python split.py kick,snare,toms,hh file.wav...   single instruments, with MVSep Mega 53
+# Splits files with other models, on an Apple Silicon Mac: mlx-audio-separator's own, and some it doesn't list.
+#   python other_models.py sw file.wav...            6 stems, with BS-RoFormer SW
+#   python other_models.py drumsep file.wav...       kick, snare, toms, hh and cymbals in one go, with jarredou's newer DrumSep
+#   python other_models.py kick,snare,toms,hh file.wav...   single instruments, with MVSep Mega 53
 # MVSep's go in the order given, each on what the ones before it left. Side by side they would overlap: the toms model also takes
 # the kick. "rest" is what is left at the end, so all of it adds up to the file.
-import logging, os, pathlib, sys, time, urllib.request
+import logging, pathlib, sys, time, urllib.request
 import numpy as np, soundfile
 from mlx_audio_separator.core import Separator
 
 MVSEP = "https://huggingface.co/noblebarkrr/BS-Roformer-MVSep-Mega-53-stems/resolve/main/v1/bs_mega_53stem_"
 DRUMSEP = "https://huggingface.co/xavriley/source_separation_mirror/resolve/main/"
-MODELS, STEMS = pathlib.Path(os.environ["MODELS"]), pathlib.Path(os.environ["STEMS"])
+HERE = pathlib.Path(__file__).resolve().parent
+MODELS, STEMS = HERE / "models", HERE / "stems"
+LISTED = {"sw": ("BS-Roformer-SW.ckpt", "BS-RoFormer SW"), "drumsep:old": ("MDX23C-DrumSep-aufr33-jarredou.ckpt", "DrumSep")}
 RATE = 44100
 
 
@@ -45,6 +48,13 @@ def main():
         sys.exit("drumsep or instruments, then files. For example: kick,snare,toms,hh loop.wav")
     stems, files = sys.argv[1].split(","), [pathlib.Path(f) for f in sys.argv[2:]]
     MODELS.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1] in LISTED:
+        name, folder = LISTED[sys.argv[1]]
+        sep = Separator(model_file_dir=str(MODELS), output_dir=str(STEMS / folder), output_format="WAV")
+        sep.load_model(name)
+        for f in files:
+            sep.separate(str(f))
+        return
     audio = {}
     for f in files:
         x, rate = soundfile.read(f, dtype="float32", always_2d=True)

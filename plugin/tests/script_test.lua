@@ -1,4 +1,4 @@
--- Runs script/stempc.lua against a stand-in for MPC. Usage: lua tests/script_test.lua
+-- Runs plugin/script/stempc.lua against a stand-in for MPC. Usage: lua plugin/tests/script_test.lua
 local files, pool, popup, stopped, timer, order = {}, { ["Kick"] = true }, "No Popup", 0, nil, {}
 local failAdd = false
 stempc = {
@@ -66,7 +66,7 @@ loadfile = function(p, mode, env)
 	end
 	return load(files[p], p, mode, env)
 end
-dofile("script/stempc.lua")
+dofile("plugin/script/stempc.lua")
 local s, D = stempc, "/nvme/MPC Documents/Devices/steMPC/"
 local function hex(x)
 	return (x:gsub(".", function(c)

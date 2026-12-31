@@ -1,4 +1,4 @@
-# Turns drmgrab's output (Open MPC's tools/drmgrab.c) into a picture.  python tools/shot.py raw out.png   Needs Pillow.
+# Turns drmgrab's output (Open MPC's tools/drmgrab.c) into a picture.  python tools/device/shot.py raw out.png   Needs Pillow.
 import sys
 from PIL import Image
 raw = open(sys.argv[1], "rb").read()

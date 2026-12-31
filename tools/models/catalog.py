@@ -1,10 +1,10 @@
-# Writes service/catalog.json, the models steMPC offers.  python tools/models.py
+# Writes service/catalog.json, the models steMPC offers.  python tools/models/catalog.py
 # It asks Hugging Face for each file's size and checksum and pins the repository's current revision. Only models that
 # BSRoformer.cpp can run are here. What each model puts out was taken from its author's config (instruments and
 # target_instrument); check that for anything added, or the stems get the wrong names.
 import collections, json, pathlib, re, urllib.request
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 LAIN, CHEN, SW = "lainlives/MelBand_BS_Roformers-GGUF", "chenmozhijin/BSRoformer-GGUF", "studio409/BSRoformer-SW-6Stem-GGUF"
 NONE, NC = "none stated", "non-commercial"
 LICENCE = {"Kimberley Jensen": "MIT", "anvuew": "GPL-3.0", "Sucial": NC + " (CC BY-NC-SA 4.0)"}

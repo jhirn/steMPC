@@ -379,7 +379,7 @@ func iconOf(stem string) int {
 	return slices.Index(icons, "Other") + 1
 }
 
-// icons are the stems' pictures, in the order of ICONS in plugin/make_art.py.
+// icons are the stems' pictures, in the order of ICONS in plugin/art/make_art.py.
 var icons = []string{"Drums", "Bass", "Vocals", "Guitar", "Piano", "Music", "Other", "Melody", "Rhythm", "Lead", "Backing", "Male", "Female", "Voice", "Breath",
 	"Dry", "Reverb", "Echo", "Clean", "Noise", "Crowd"}
 

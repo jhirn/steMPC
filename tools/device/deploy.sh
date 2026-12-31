@@ -1,9 +1,9 @@
 #!/bin/sh
-# Install dist's package on a development MPC over SSH and restart MPC once, with the controller script already in place.
-# Usage: tools/deploy.sh root@<address>
+# Install build/dist's package on a development MPC over SSH and restart MPC once, with the controller script already in place.
+# Usage: tools/device/deploy.sh root@<address>
 set -eu
-cd "$(dirname "$0")/.."
-V=$(sed 's/-.*//' VERSION); Z=dist/steMPC-$V-mpc-aarch64.zip
+cd "$(dirname "$0")/../.."
+V=$(sed 's/-.*//' VERSION); Z=build/dist/steMPC-$V-mpc-aarch64.zip
 ssh "$1" 'mkdir -p /data/stempc-install'
 scp -q "$Z" "$1:/data/stempc-install/release.zip"
 ssh "$1" "V=$V sh -s" <<'END'

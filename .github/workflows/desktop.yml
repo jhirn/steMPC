@@ -1,0 +1,31 @@
+name: Desktop
+
+# Splits a test clip on each kind of computer desktop/stems.py is for, with the command from its README.
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/stems.py", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  split:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+      - run: |
+          cd "$RUNNER_TEMP" # away from the repository's own mise.toml, as for someone without it
+          mise x uv -- uv run "$GITHUB_WORKSPACE/desktop/stems.py" --clips clips/metal.wav
+          test "$(ls "metal stems" | wc -l)" -eq 6

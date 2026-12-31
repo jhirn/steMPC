@@ -95,7 +95,7 @@ typedef struct {
 } finger_t;
 #define TAP_MS 200     /* how long a tap waits for a movement */
 #define SLOP 0.15f     /* rows a finger may shake without scrolling */
-#define DRAG_ROWS 20.0f /* rows for the whole range of the parameter: TALL in tools/touch_rows.py */
+#define DRAG_ROWS 20.0f /* rows for the whole range of the parameter: TALL in plugin/touch_rows.py */
 #define LIFT_MS 70     /* no movement for this long: the finger has lifted, or rests */
 
 typedef struct {

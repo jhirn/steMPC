@@ -2,7 +2,7 @@
 
 Open MPC keeps a plugin's own data (--user-data) through updates and through an uninstall. The first is wanted here, the second isn't.
 
-usage: python tools/finish_zip.py dist/steMPC-<version>-mpc-aarch64.zip
+usage: python tools/release/finish_zip.py build/dist/steMPC-<version>-mpc-aarch64.zip
 """
 import hashlib
 import os
@@ -24,7 +24,7 @@ def replace(name, old, new):
 
 
 replace("uninstall.sh", b"USER_DATA='models'", b"USER_DATA=''")
-data["uninstall.sh"] += open("tools/uninstall_extra.sh", "rb").read()
+data["uninstall.sh"] += open("tools/release/uninstall_extra.sh", "rb").read()
 replace("INSTALL.md", b"when you upgrade and uninstall, and moves", b"when you upgrade, and moves")
 replace("INSTALL.md", b"Files you added yourself are kept.", b"The models go too, wherever they are stored. Your stems are kept.")
 data["LICENSE"] = open("LICENSE", "rb").read()

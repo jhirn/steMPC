@@ -18,7 +18,7 @@ The repository has to be public: the catalog needs it, and GitHub only attests b
 ## Open MPC's catalog and the Plugin Manager
 
 Once the first release is public, open a pull request on open-mpc/mpc-vst-plugins that adds
-[catalog/stempc.json](../catalog/stempc.json) as `catalog/plugins/stempc.json`. Later releases appear by themselves. Its `screenshot` is
+[tools/release/catalog-entry.json](../tools/release/catalog-entry.json) as `catalog/plugins/stempc.json`. Later releases appear by themselves. Its `screenshot` is
 pinned to a release's tag; move it when the screens change.
 
 The automatic check lists "network", "runs programs" and "loads code at runtime". What to tell the reviewer:

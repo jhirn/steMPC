@@ -6,24 +6,28 @@ You need [mise](https://mise.jdx.dev) and Docker. mise installs Go, Lua, Python 
 
 ```sh
 mise run ci        # lint and all tests, no MPC needed: what GitHub runs on every push
-mise run release   # build everything and package dist/steMPC-<version>-mpc-aarch64.zip
+mise run release   # build everything and package build/dist/steMPC-<version>-mpc-aarch64.zip
 mise run preview   # draw the plugin's screen to tmp/page_*.png
 ```
 
 The first `mise run release` also downloads a compiler and builds the engine, which takes a few minutes.
 
+To hear or time a split without an MPC, use [desktop/](desktop/README.md). `mise run stems:mpc song.wav` runs the engine and settings of the Gen2 MPCs on your computer.
+
 ## Where things are
 
 | Folder | What |
 |---|---|
-| `plugin/` | The screen: a VST2 insert effect (`engine.c`), its layout and its style |
-| `service/` | `stemmerd` (Go): downloads, runs the engine, writes the stems |
-| `script/` | The controller script that adds stems to the sample pool |
-| `patches/`, `build.sh`, `toolchain/` | The separation engine: pinned sources, our changes, the cross-compiler setup |
-| `engine-gen1/`, `build-gen1.sh` | The engine for the 32-bit MPCs |
-| `tests/` | The controller script against a stand-in for MPC |
-| `bench/`, `tools/` | Timing and comparison tools; model converters |
-| `catalog/` | Our entry for the Open MPC catalog, kept in step with the one there |
+| `plugin/` | What runs inside MPC: the screen (a VST2 insert effect), its pictures in `art/`, and in `script/` the controller script that adds stems to the sample pool |
+| `service/` | `stemmerd` (Go): downloads models, runs the engine, writes the stems |
+| `engine/` | The separation engine: `gen2/` has pinned sources, our patches and the cross-compiler setup, `gen1/` is the one for the 32-bit MPCs |
+| `desktop/` | Splitting on a computer, without an MPC |
+| `tools/` | `release/` packages the plugin, `device/` installs on a development MPC, `models/` makes the model list and converts models, `bench/` times and compares |
+| `docs/` | The manual, how it works, and how to test and release |
+
+Everything that is built goes in `build/`, except the plugin, which Open MPC's tools put in `plugin/build/`.
+
+`tested.json` stays in the top folder: Open MPC's catalog reads it from there on `main`.
 
 The 32-bit MPCs: [docs/gen1.md](docs/gen1.md). How the parts work together: [docs/how-it-works.md](docs/how-it-works.md). Test on an MPC: [docs/device-test.md](docs/device-test.md).
 Releases: [docs/RELEASING.md](docs/RELEASING.md).
@@ -33,4 +37,4 @@ Releases: [docs/RELEASING.md](docs/RELEASING.md).
 - Never reorder or remove entries in `plugin/params.json`, or change `uid` in `plugin/vst.json`: saved projects depend on them.
 - The plugin runs inside MPC, so it does nothing slow there. Work belongs in the service.
 - The controller script runs on MPC's screen thread: short steps on a timer, and nothing while a popup is open.
-- A new model needs its licence, size and SHA-256 in `tools/models.py`, which writes `service/catalog.json`.
+- A new model needs its licence, size and SHA-256 in `tools/models/catalog.py`, which writes `service/catalog.json`.

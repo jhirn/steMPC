@@ -18,10 +18,10 @@ can't take MPC down.
 
 **Service.** Runs until the MPC is turned off. When its program file was replaced (an update), it restarts as the new one.
 
-**Uninstall.** Open MPC keeps a plugin's own data through updates and through an uninstall. We only want the first, so `tools/finish_zip.py`
+**Uninstall.** Open MPC keeps a plugin's own data through updates and through an uninstall. We only want the first, so `tools/release/finish_zip.py`
 changes the uninstaller in the release zip, which the Plugin Manager runs too: it also removes the models, on every attached drive, and the
 controller script. For tools that don't use that uninstaller, the service does the same once its program has been gone for 30 seconds
-and steMPC is no longer in MPC's list of plugins. `tools/uninstall_test.sh` checks an update and an uninstall on every release build.
+and steMPC is no longer in MPC's list of plugins. `tools/release/uninstall_test.sh` checks an update and an uninstall on every release build.
 
 **Controller script.** Only MPC's Lua scripts can add a sample to the pool (`mpc.samples.AddSample`). MPC connects scripts to MIDI
 ports only while it starts, so ours names no port. Twice a second it looks at `pool-job`, a small file next to itself. MPC gives unverified
@@ -37,7 +37,7 @@ stems, in each drive's `Samples` and `MPC Documents`, then in the rest of the dr
 **Progress.** The engine reports once per chunk. The time left comes from how long this run's chunks took on this MPC, so none is
 shown before the first chunk is done.
 
-**Engine.** BSRoformer.cpp on all eight cores. `patches/ggml.patch` adds half-precision kernels for them, which only 16-bit float (`F16`)
+**Engine.** BSRoformer.cpp on all eight cores. `engine/gen2/patches/ggml.patch` adds half-precision kernels for them, which only 16-bit float (`F16`)
 models use. Audio is processed in 4-second chunks with a 0.33 s crossfade, about 7 s per chunk. Most of the speed comes from three things:
 
 - *Work is handed out in small pieces.* The four slow Cortex-A55 cores add about a fifth, and a core that MPC is using doesn't hold up the
@@ -47,7 +47,7 @@ models use. Audio is processed in 4-second chunks with a 0.33 s crossfade, about
 
 The GPU was tried and was slower.
 
-**Models.** `service/catalog.json` lists them, written by `tools/models.py`: each a file on Hugging Face at a pinned revision, with its size
+**Models.** `service/catalog.json` lists them, written by `tools/models/catalog.py`: each a file on Hugging Face at a pinned revision, with its size
 and SHA-256. Its stem names come from the author's config. The ones marked `old` aren't offered
 anymore, and are listed only on an MPC that has them. Nothing is asked of Hugging Face before INSTALL. Many models
 come as `BF16`, which the fast kernels don't take; the service turns those into `F16` after the download, in place, since both use two bytes.
@@ -80,6 +80,6 @@ samples, the service lists the pool again to see that they are gone.
 | Highest temperature | 76 °C, for the 1 minute sample |
 
 **Lists on the screen.** The service sends whole lists; the plugin keeps the place and fills the rows that are visible. MPC reports a touch
-only when it starts, so a press counts as a tap when the finger hasn't moved after a fifth of a second. `tools/touch_rows.py` makes the
-invisible rows for this out of the screen builder's sliders. `tools/shot.py` and `tools/touch.c` take real screenshots of an MPC and touch it. `tools/look.sh` puts
+only when it starts, so a press counts as a tap when the finger hasn't moved after a fifth of a second. `plugin/touch_rows.py` makes the
+invisible rows for this out of the screen builder's sliders. `tools/device/shot.py` and `tools/device/touch.c` take real screenshots of an MPC and touch it. `tools/device/look.sh` puts
 a change on a running MPC in about 20 seconds and takes a picture.

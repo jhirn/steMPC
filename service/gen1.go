@@ -1,6 +1,6 @@
 package main
 
-// The 32-bit MPCs (Gen1: One, One+, Live, Live II, X, Key and Force). They have an engine of their own (engine-gen1/), which
+// The 32-bit MPCs (Gen1: One, One+, Live, Live II, X, Key and Force). They have an engine of their own (engine/gen1/), which
 // answers the same command line as bs_roformer-cli but runs only the models below, with 8-bit weights.
 
 import (

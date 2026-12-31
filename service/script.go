@@ -1,6 +1,6 @@
 package main
 
-// The link to the controller script (../script/stempc.lua), the only way into the project's sample pool.
+// The link to the controller script (../plugin/script/stempc.lua), the only way into the project's sample pool.
 
 import (
 	"bufio"
@@ -155,7 +155,7 @@ func uninstalled() bool {
 }
 
 // cleanUp removes what an uninstall leaves behind: the models, wherever they are, the settings and the controller script. Open
-// MPC's own tools keep a plugin's models folder; the uninstaller in our zip (tools/finish_zip.py) does the same as this. Only our own files go. The stems are the user's, and stay.
+// MPC's own tools keep a plugin's models folder; the uninstaller in our zip (tools/release/finish_zip.py) does the same as this. Only our own files go. The stems are the user's, and stay.
 func (s *service) cleanUp() {
 	s.removeScript()
 	for _, d := range s.shelves() {

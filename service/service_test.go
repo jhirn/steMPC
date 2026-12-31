@@ -360,7 +360,7 @@ func TestDownload(t *testing.T) {
 
 func TestAsk(t *testing.T) {
 	d := t.TempDir()
-	s := &service{dir: "..", script: filepath.Join(d, "dev")}
+	s := &service{dir: "../plugin", script: filepath.Join(d, "dev")}
 	if err := s.installScript(); err != nil {
 		t.Fatal(err)
 	}
@@ -745,7 +745,7 @@ func TestExeNow(t *testing.T) {
 }
 
 func TestRemoveScript(t *testing.T) {
-	s := &service{dir: "..", script: filepath.Join(t.TempDir(), "dev")}
+	s := &service{dir: "../plugin", script: filepath.Join(t.TempDir(), "dev")}
 	if err := s.installScript(); err != nil {
 		t.Fatal(err)
 	}
@@ -843,7 +843,7 @@ func TestStoresAndCleanUp(t *testing.T) {
 
 // Every kind of stem has a picture of its own, and the lists in Go, C and Python agree.
 func TestIcons(t *testing.T) {
-	art, _ := os.ReadFile("../plugin/make_art.py")
+	art, _ := os.ReadFile("../plugin/art/make_art.py")
 	var drawn []string
 	for _, m := range regexp.MustCompile(`(?m)^    "(\w+)": '<`).FindAllStringSubmatch(string(art), -1) {
 		drawn = append(drawn, m[1])

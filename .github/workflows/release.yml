@@ -42,22 +42,22 @@ jobs:
           mise run --jobs 1 release
           mise run --jobs 1 release:gen1
       - name: Unpack them, to attest what is in them
-        run: mkdir unpacked; for z in dist/*-mpc-*.zip; do unzip -q "$z" -d "unpacked/$(basename "$z" .zip)"; done
+        run: mkdir unpacked; for z in build/dist/*-mpc-*.zip; do unzip -q "$z" -d "unpacked/$(basename "$z" .zip)"; done
       - name: Checksums
-        run: cd dist && sha256sum *-mpc-*.zip > SHA256SUMS && cat SHA256SUMS
+        run: cd build/dist && sha256sum *-mpc-*.zip > SHA256SUMS && cat SHA256SUMS
       - name: Keep the zips with this run
         uses: actions/upload-artifact@v7
         with:
           name: stempc
           path: |
-            dist/*-mpc-*.zip
-            dist/SHA256SUMS
+            build/dist/*-mpc-*.zip
+            build/dist/SHA256SUMS
       - name: Attest the zips and the binaries in them
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v3
         with:
           subject-path: |
-            dist/*-mpc-*.zip
+            build/dist/*-mpc-*.zip
             unpacked/**/stempc.so
             unpacked/**/stemmerd
             unpacked/**/bs_roformer-cli
@@ -65,7 +65,7 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: for z in dist/*-mpc-*.zip; do gh attestation verify "$z" --repo "${{ github.repository }}" || exit 1; done
+        run: for z in build/dist/*-mpc-*.zip; do gh attestation verify "$z" --repo "${{ github.repository }}" || exit 1; done
       - name: Draft release with the changelog section
         if: github.ref_type == 'tag'
         env:
@@ -74,5 +74,5 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
           printf '\nBuilt and attested by the release workflow: `gh attestation verify <zip> --repo %s`.\n\nSHA-256:\n```\n%s\n```\n' \
-            "${{ github.repository }}" "$(cat dist/SHA256SUMS)" >> notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*-mpc-*.zip dist/SHA256SUMS --draft --title "$GITHUB_REF_NAME" --notes-file notes.md
+            "${{ github.repository }}" "$(cat build/dist/SHA256SUMS)" >> notes.md
+          gh release create "$GITHUB_REF_NAME" build/dist/*-mpc-*.zip build/dist/SHA256SUMS --draft --title "$GITHUB_REF_NAME" --notes-file notes.md

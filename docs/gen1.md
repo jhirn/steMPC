@@ -33,7 +33,7 @@ rest is in the [README](../README.md#install), and everything about using it is 
 
 # The engine
 
-The 32-bit MPCs have an engine of their own, `engine-gen1/`. `./build-gen1.sh` builds it, `mise run release:gen1` packages it.
+The 32-bit MPCs have an engine of their own, `engine/gen1/`. `engine/gen1/build.sh` builds it, `mise run release:gen1` packages it.
 
 - **Speed.** 193 s in the plugin for a 15-second sample with 6 stems on an MPC One+, from SPLIT to the stems in the pool: 12.8 s for each second of audio. The engine
   started by hand takes 154 s, or 38.5 s for a 4-second chunk. Saving and adding the stems is about 5 s of the difference; the rest hasn't been looked into.
@@ -55,22 +55,22 @@ The 32-bit MPCs have an engine of their own, `engine-gen1/`. `./build-gen1.sh` b
 - **How.** The weights and attention are 8-bit integers multiplied by hand-ordered NEON assembly for the Cortex-A17, everything else is 32-bit float. Each of the
   four threads is pinned to a core of its own: the One+ keeps cores 2 and 3 free, so threads that don't ask never run there.
 - **Safety.** It stops when the processor reaches 90 °C (it was 55 °C after a split) or less than 200 MB of memory is free.
-- **Checks.** `./build-gen1.sh test` builds a self-check of the kernels, which runs under `qemu-arm` or on an MPC.
+- **Checks.** `engine/gen1/build.sh test` builds a self-check of the kernels, which runs under `qemu-arm` or on an MPC.
 
 ## Against the plain build
 
 The engine that Gen2 uses, built for 32-bit as described at the end of this page (commit 60c2d72, 16-bit model, four pinned threads), started by hand like
 this one, on the same MPC One+ and the same 4 seconds of a song, all 6 stems:
 
-| | Plain build | `engine-gen1/` | |
+| | Plain build | `engine/gen1/` | |
 |---|---|---|---|
 | Time | 245 s | 38.5 s | 6.4 times as fast |
 | For each second of audio | 61 s | 9.6 s | |
 | Peak memory | 630 MB | 89 MB | 7 times less |
 | Processor | 55 °C | 55 °C | |
 
-- The plain build ran once, `engine-gen1/` several times, with the MPC app open. At that rate a 15-second sample would take the plain build about 16 minutes; that wasn't run.
-- The stems differ by 40 dB or more below the mix. For that comparison the stems of `engine-gen1/` were made on a PC.
+- The plain build ran once, `engine/gen1/` several times, with the MPC app open. At that rate a 15-second sample would take the plain build about 16 minutes; that wasn't run.
+- The stems differ by 40 dB or more below the mix. For that comparison the stems of `engine/gen1/` were made on a PC.
 
 The rest of this page was written before that, for anyone who wanted to try. Its times are from an MPC Live III.
 
@@ -141,7 +141,7 @@ Roughly in the order we would:
 4. A matrix kernel in NEON or assembly for the A17, in 32-bit float. 12×4 fits its 16 registers. This is where most of the time goes.
 5. Packing the model's weights once at load, not on every call.
 6. Writing stems to disk as chunks finish, to save memory.
-7. Timing 8-bit models on an MPC with pinned threads. `tools/quantize_q8.py` makes them; our fast code and the plugin only take 16-bit ones.
+7. Timing 8-bit models on an MPC with pinned threads. `tools/models/quantize_q8.py` makes them; our fast code and the plugin only take 16-bit ones.
 8. A smaller model. The ones we tried all take about as long, whatever their file size. Asking for fewer stems doesn't help either.
 9. On Gen2: the NPU, or sharing work between CPU and GPU.
 
@@ -151,18 +151,18 @@ Roughly in the order we would:
 task: make the separation engine run well on armv7 (RK3288, 4x Cortex-A17 1.8 GHz, NEON, VFPv4, 16 Q registers, no fp16 arithmetic, no dotprod, ~2 GB)
 status: builds unmodified; stems match the 64-bit build under QEMU; 245 s and 630 MB per 4 s chunk on an MPC One+
 files:
-  build.sh: fetches pinned BSRoformer.cpp and ggml into build/, applies patches/, cross-compiles with zig
-  patches/ggml.patch: bsr_fast.h (pack, kern 24x8, gemm, attn, gelu_erf), hooks, BSR_PIN, BSR_THREADS, Vulkan experiment
-  patches/bsroformer.patch: BSR_XFADE crossfade
+  engine/gen2/build.sh: fetches pinned BSRoformer.cpp and ggml into build/, applies its patches/, cross-compiles with zig
+  engine/gen2/patches/ggml.patch: bsr_fast.h (pack, kern 24x8, gemm, attn, gelu_erf), hooks, BSR_PIN, BSR_THREADS, Vulkan experiment
+  engine/gen2/patches/bsroformer.patch: BSR_XFADE crossfade
   build/engine/src/inference.cpp: ProcessOverlapAddPipelined (chunks, overlap-add, buffers to stream)
   build/engine/src/model.cpp: graph and tensor shapes
   service/job.go: runEngine (command, BSR_PIN), separate (memory check)
   service/gguf.go: rejects models that aren't 16-bit
-  bench/opbench.cpp: times and checks single operations; bench/compare_stems.py: compares stems
+  tools/bench/opbench.cpp: times and checks single operations; tools/bench/compare_stems.py: compares stems
 build_gen1:
-  - run ./build.sh once, then repeat its cmake steps in a new folder
-  - zig target: arm-linux-gnueabihf.2.31   # toolchain/cc and c++
-  - CMAKE_SYSTEM_PROCESSOR: armv7l         # toolchain/mpc.cmake
+  - run engine/gen2/build.sh once, then repeat its cmake steps in a new folder
+  - zig target: arm-linux-gnueabihf.2.31   # engine/gen2/toolchain/cc and c++
+  - CMAKE_SYSTEM_PROCESSOR: armv7l         # engine/gen2/toolchain/mpc.cmake
   - flags: -mcpu=cortex_a17 -O3
   - service: CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build
 run: >
@@ -179,7 +179,7 @@ armv7_notes:
   - no vdivq_f32, vaddvq_f32 or vfmaq_laneq_f32
 rules:
   - keep Gen2 unchanged; guard new code with defined(__ARM_NEON) && !defined(__aarch64__)
-  - engine changes go in patches/; build/ is generated
+  - engine changes go in engine/gen2/patches/; build/ is generated
   - check results first, then speed; never trust emulated timings
   - later, for the plugin: job.go pins to cores 4-7, plugin/vst.json only targets aarch64
 ```

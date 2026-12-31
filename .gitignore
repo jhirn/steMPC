@@ -1,10 +1,8 @@
 /build/
-/models/
-/dist/
 /tmp/
 /plugin/build/
+/desktop/models/
+/desktop/stems/
+/desktop/clips/
 mise.local.toml
 .DS_Store
-/mac/models/
-/mac/stems/
-/mac/clips/

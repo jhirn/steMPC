@@ -10,51 +10,53 @@ stylua = "2"
 [env]
 STEMMER_REPO = "jhirn/steMPC"
 
+[task_config]
+includes = ["desktop/tasks.toml"]
+
 # ------------------------------------------------------------------ build ---
 
 [tasks.build]
-description = "Build every piece"
+description = "Build every piece for the Gen2 MPCs, into build/gen2 and plugin/build"
 depends = ["build:engine", "build:service", "build:plugin"]
 
 [tasks."build:engine"]
 description = "Fetch the separation engine at its pinned commits, patch it and cross-compile it for the MPC"
-sources = ["build.sh", "patches/*", "toolchain/*"]
-outputs = ["build/bs_roformer-cli"]
-run = "./build.sh"
+sources = ["engine/gen2/**/*"]
+outputs = ["build/gen2/bs_roformer-cli"]
+run = "engine/gen2/build.sh"
+
+[tasks."build:desktop"]
+description = "Build the same engine for this computer, macOS or Linux, for mise run stems:mpc"
+sources = ["engine/gen2/**/*"]
+outputs = ["build/desktop/bs_roformer-cli"]
+run = "engine/gen2/build.sh desktop"
 
 [tasks."build:service"]
 description = "Cross-compile the service for the MPC (linux/arm64, static)"
 sources = ["service/*.go", "service/catalog.json", "service/go.mod", "VERSION"]
-outputs = ["build/stemmerd"]
-run = '''
-VERSION="$(cat VERSION)+$(git describe --always --dirty 2>/dev/null || echo dev)"
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -C service -trimpath \
-  -ldflags "-s -w -X main.version=$VERSION" -o "$PWD/build/stemmerd" .
-echo "built build/stemmerd ($VERSION)"
-'''
+outputs = ["build/gen2/stemmerd"]
+run = "tools/build_service.sh gen2"
 
 [tasks."build:plugin"]
 description = "Build the plugin and its screen artwork (Docker)"
-sources = ["plugin/*", "tools/touch_rows.py"]
+sources = ["plugin/*", "plugin/art/*"]
 outputs = ["plugin/build/aarch64/stempc.so"]
 run = '''
 bash "$(tools/openmpc.sh)/tools/build_port.sh" plugin/vst.json aarch64
-python tools/touch_rows.py "plugin/build/skin/jhirn - VST - steMPC/Plugin Skins"
+python plugin/touch_rows.py "plugin/build/skin/jhirn - VST - steMPC/Plugin Skins"
 '''
 
 [tasks."build:gen1"]
 description = "Build every piece for the 32-bit MPCs, into build/gen1 and plugin/build"
 depends = ["build:plugin"] # for the screen, which is the same
-sources = ["build-gen1.sh", "engine-gen1/*", "service/*.go", "service/catalog.json", "service/go.mod", "plugin/*", "VERSION"]
+sources = ["engine/gen1/*", "service/*.go", "service/catalog.json", "service/go.mod", "plugin/*", "plugin/art/*", "VERSION"]
 outputs = ["build/gen1/bs_roformer-cli", "build/gen1/stemmerd", "plugin/build/stempc.so"]
 run = '''
 set -eu
-./build-gen1.sh
-VERSION="$(cat VERSION)+$(git describe --always --dirty 2>/dev/null || echo dev)"
-CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -C service -trimpath \
-  -ldflags "-s -w -X main.version=$VERSION" -o "$PWD/build/gen1/stemmerd" .
+engine/gen1/build.sh
+tools/build_service.sh gen1
 bash "$(tools/openmpc.sh)/tools/build_port.sh" plugin/vst.json armv7
-python tools/touch_rows.py "plugin/build/skin/jhirn - VST - steMPC/Plugin Skins"
+python plugin/touch_rows.py "plugin/build/skin/jhirn - VST - steMPC/Plugin Skins"
 '''
 
 [tasks.preview]
@@ -76,7 +78,7 @@ run = "go test -C service -race ./..."
 
 [tasks."test:script"]
 description = "Run the controller script against a stand-in for MPC"
-run = "mise exec -- lua tests/script_test.lua"
+run = "mise exec -- lua plugin/tests/script_test.lua"
 
 [tasks."test:plugin"]
 description = "Open MPC's offline plugin test, on arm64 Linux (Docker)"
@@ -86,23 +88,23 @@ run = 'bash "$(tools/openmpc.sh)/tools/test_port.sh" plugin/vst.json aarch64'
 description = "The plugin's audio: pass-through and previews (Docker)"
 run = '''
 docker run --rm -v "$PWD":/w:ro -v "$(tools/openmpc.sh)":/mv:ro gcc:14 sh -c \
-  'gcc -g -fsanitize=address,undefined -Wall -I/mv/wrapper /w/tests/preview_test.c /w/plugin/engine.c -o /t -lpthread -lm && /t'
+  'gcc -g -fsanitize=address,undefined -Wall -I/mv/wrapper /w/plugin/tests/preview_test.c /w/plugin/engine.c -o /t -lpthread -lm && /t'
 '''
 
 [tasks.lint]
-description = "go vet, gofmt, luac syntax, stylua"
+description = "go vet, gofmt, luac syntax, stylua, shell syntax"
 run = [
   "go vet -C service ./...",
   "GOOS=linux GOARCH=arm64 go vet -C service ./...",
   "GOOS=linux GOARCH=arm GOARM=7 go vet -C service ./...",
   "test -z \"$(gofmt -l service)\" || { gofmt -l service; echo 'run: mise run fmt'; exit 1; }",
-  "mise exec -- luac -p script/*.lua tests/*.lua",
-  "sh -n tools/openmpc.sh && bash -n build.sh && bash -n build-gen1.sh",
-  "stylua --check script tests",
+  "mise exec -- luac -p plugin/script/*.lua plugin/tests/*.lua",
+  "for f in engine/*/build.sh tools/*.sh tools/*/*.sh; do bash -n $f || exit 1; done",
+  "stylua --check plugin/script plugin/tests",
 ]
 
 [tasks.fmt]
-run = ["gofmt -w service", "stylua script tests"]
+run = ["gofmt -w service", "stylua plugin/script plugin/tests"]
 
 [tasks.ci]
 description = "What CI runs"
@@ -111,67 +113,11 @@ depends = ["lint", "test"]
 # ---------------------------------------------------------------- release ---
 
 [tasks.release]
-description = "Package the plugin folder as an Open MPC zip in dist/ and check it. The model is not in it."
+description = "Package the plugin folder as an Open MPC zip in build/dist and check it. The model is not in it."
 depends = ["build"]
-run = '''
-set -eu
-O=$(tools/openmpc.sh)
-VERSION=$(cat VERSION)
-mkdir -p dist tmp
-S=$(mktemp -d tmp/stage.XXXXXX) # a fresh folder, so nothing from an earlier build gets in
-mkdir "$S/script" "$S/licenses"
-cp script/stempc.lua script/stempc.ini "$S/script/"
-cp plugin/icons.LICENSE "$S/licenses/lucide-icons.txt"
-cp build/engine/LICENSE "$S/licenses/BSRoformer.cpp.txt"
-cp build/ggml/LICENSE "$S/licenses/ggml.txt"
-cp build/stemmerd build/bs_roformer-cli plugin/build/aarch64/stempc.so "$S/"
-python "$O/tools/release.py" --so "$S/stempc.so" --skin "plugin/build/skin/jhirn - VST - steMPC" \
-  --entry plugin/build/pluginlist-entry.xml --version "${VERSION%%-*}" --id stempc --repo "$STEMMER_REPO" --license MIT \
-  --extra "$S/stemmerd:stemmerd" --extra "$S/bs_roformer-cli:bs_roformer-cli" --extra "$S/script:script" --extra "$S/licenses:licenses" --extra LICENSE:LICENSE \
-  --user-data models --min-os 3.11 --retire "Pragmatic Idealist - VST - steMPC" \
-  --asset-name steMPC \
-  --about "Splits a sample into stems on the MPC and adds them to the sample pool." \
-  --requires "MPC Live III, MPC OS 3.11, with Preferences > Enhancements > Unverified Controller Scripts on. Downloads a model from Hugging Face on first use (350 MB for 6 stems)." \
-  -o dist
-python tools/finish_zip.py "dist/steMPC-${VERSION%%-*}-mpc-aarch64.zip"
-python "$O/tools/catalog_check.py" "dist/steMPC-${VERSION%%-*}-mpc-aarch64.zip" --catalog --expect-id stempc --expect-repo "$STEMMER_REPO"
-# Install, upgrade and uninstall it in a scratch folder, on Linux as on the MPC. The version is given because Open MPC's installer stops without a
-# word when --min-os is set and there is no MPC to ask.
-docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$O":/mv:ro -v "$PWD/dist":/z:ro python:3.11-slim \
-  python3 /mv/tools/install_smoke.py "/z/steMPC-${VERSION%%-*}-mpc-aarch64.zip"
-docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$PWD/dist":/z:ro -v "$PWD/tools":/t:ro python:3.11-slim \
-  sh /t/uninstall_test.sh "/z/steMPC-${VERSION%%-*}-mpc-aarch64.zip"
-ls -l dist/*.zip
-'''
+run = "tools/release/package.sh gen2"
 
 [tasks."release:gen1"]
 description = "The same for the 32-bit MPCs"
 depends = ["build:gen1"]
-run = '''
-set -eu
-O=$(tools/openmpc.sh)
-VERSION=$(cat VERSION)
-mkdir -p dist tmp
-S=$(mktemp -d tmp/stage.XXXXXX) # a fresh folder, so nothing from an earlier build gets in
-mkdir "$S/script" "$S/licenses"
-cp script/stempc.lua script/stempc.ini "$S/script/"
-cp plugin/icons.LICENSE "$S/licenses/lucide-icons.txt"
-cp build/gen1/stemmerd build/gen1/bs_roformer-cli plugin/build/stempc.so "$S/"
-python "$O/tools/release.py" --so "$S/stempc.so" --skin "plugin/build/skin/jhirn - VST - steMPC" \
-  --entry plugin/build/pluginlist-entry.xml --version "${VERSION%%-*}" --id stempc --repo "$STEMMER_REPO" --license MIT \
-  --extra "$S/stemmerd:stemmerd" --extra "$S/bs_roformer-cli:bs_roformer-cli" --extra "$S/script:script" --extra "$S/licenses:licenses" --extra LICENSE:LICENSE \
-  --user-data models --min-os 3.11 --retire "Pragmatic Idealist - VST - steMPC" \
-  --asset-name steMPC \
-  --about "Splits a sample into stems on the MPC and adds them to the sample pool." \
-  --requires "a 32-bit MPC, MPC OS 3.11, with Preferences > Enhancements > Unverified Controller Scripts on. Downloads a model from Hugging Face on first use (100 to 460 MB, kept as 50 to 230 MB)." \
-  -o dist
-python tools/finish_zip.py "dist/steMPC-${VERSION%%-*}-mpc-armv7.zip"
-python "$O/tools/catalog_check.py" "dist/steMPC-${VERSION%%-*}-mpc-armv7.zip" --catalog --expect-id stempc --expect-repo "$STEMMER_REPO"
-# Install, upgrade and uninstall it in a scratch folder, on Linux as on the MPC. The version is given because Open MPC's installer stops without a
-# word when --min-os is set and there is no MPC to ask.
-docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$O":/mv:ro -v "$PWD/dist":/z:ro python:3.11-slim \
-  python3 /mv/tools/install_smoke.py "/z/steMPC-${VERSION%%-*}-mpc-armv7.zip"
-docker run --rm -e MPC_TEST_OSV=3.11.0.12 -v "$PWD/dist":/z:ro -v "$PWD/tools":/t:ro python:3.11-slim \
-  sh /t/uninstall_test.sh "/z/steMPC-${VERSION%%-*}-mpc-armv7.zip"
-ls -l dist/*.zip
-'''
+run = "tools/release/package.sh gen1"
