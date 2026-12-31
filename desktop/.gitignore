@@ -1,0 +1,8 @@
+# songs and their stems
+* stems/
+*.wav
+*.aif
+*.aiff
+*.flac
+*.mp3
+*.ogg

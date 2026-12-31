@@ -1,0 +1,7 @@
+[tools]
+uv = "latest"
+
+[tasks.separate]
+description = "Split songs into 6 stems: mise run separate song.wav"
+dir = "{{cwd}}"
+run = 'uv run -q "{{config_root}}/stems.py"'

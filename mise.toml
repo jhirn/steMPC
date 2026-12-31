@@ -12,7 +12,7 @@ stylua = { version = "2", os = ["macos", "linux"] }
 STEMMER_REPO = "jhirn/steMPC"
 
 [task_config]
-includes = ["desktop/tasks.toml", "tools/bench/tasks.toml"]
+includes = ["tools/bench/tasks.toml"]
 
 # ------------------------------------------------------------------ build ---
 

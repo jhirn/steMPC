@@ -10,3 +10,29 @@ run = 'uv run -q --with numpy --with soundfile --with soxr python "{{config_root
 description = "Split the test clips as Gen2, Gen1 and the desktop do, into build/bench, and print the quality table"
 depends = ["build:desktop"]
 run = "uv run -q --with numpy --with soundfile --with soxr python tools/bench/bench.py quality"
+
+# ------------ other models, on an Apple Silicon Mac's graphics chip (MLX) ---
+
+["models:sw"]
+description = "Apple Silicon: 6 stems from BS-RoFormer SW, not with the MPC's engine: mise run models:sw song.wav"
+dir = "{{cwd}}"
+run = 'uv run -q --no-project --with "mlx-audio-separator[convert]==0.1.20" --with soundfile python "{{config_root}}/tools/bench/other_models.py" sw'
+
+["models:drumsep"]
+description = "Apple Silicon: split drums into kick, snare, toms, hh and cymbals with jarredou's newer DrumSep: mise run models:drumsep loop.wav"
+dir = "{{cwd}}"
+run = 'uv run -q --no-project --with "mlx-audio-separator[convert]==0.1.20" --with soundfile python "{{config_root}}/tools/bench/other_models.py" drumsep'
+
+["models:drumsep:old"]
+description = "Apple Silicon: the same with the older DrumSep, which has ride and crash instead of cymbals"
+dir = "{{cwd}}"
+run = 'uv run -q --no-project --with "mlx-audio-separator[convert]==0.1.20" --with soundfile python "{{config_root}}/tools/bench/other_models.py" drumsep:old'
+
+["models:mvsep"]
+description = "Apple Silicon: pull out single instruments with MVSep Mega 53: mise run models:mvsep kick,snare,toms,hh loop.wav"
+dir = "{{cwd}}"
+run = 'uv run -q --no-project --with "mlx-audio-separator[convert]==0.1.20" --with soundfile python "{{config_root}}/tools/bench/other_models.py"'
+
+["models:list"]
+description = "Apple Silicon: list the models the separator knows"
+run = 'uvx --from "mlx-audio-separator[convert]==0.1.20" mlx-audio-separator --model_file_dir tools/bench/models --list_models'

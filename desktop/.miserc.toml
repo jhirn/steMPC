@@ -1,0 +1,2 @@
+# This folder stands on its own: leave out the plugin's mise.toml, one folder up.
+ignored_config_paths = ["../mise.toml"]

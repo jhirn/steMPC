@@ -35,7 +35,7 @@ from the clips with nothing playing, and note the MPC, its MPC OS and the steMPC
 
 `mise run bench:quality` splits three 15-second clips on a computer (macOS or Linux) in three ways:
 
-- **Desktop**: what `mise run separate` makes, with the engine's own settings.
+- **Desktop**: what [`desktop/`](../desktop/README.md) makes, with the engine's own settings.
 - **Gen2**: our engine with the settings of the plugin, 4-second chunks with a short crossfade.
 - **Gen1**: the Gen1 engine and its 8-bit model, with the same settings.
 

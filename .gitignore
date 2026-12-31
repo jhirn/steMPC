@@ -1,8 +1,8 @@
 /build/
 /tmp/
 /plugin/build/
-/desktop/models/
-/desktop/stems/
-/desktop/clips/
+/tools/bench/models/
+/tools/bench/stems/
+/tools/bench/clips/
 mise.local.toml
 .DS_Store

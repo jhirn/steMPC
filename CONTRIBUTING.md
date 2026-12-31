@@ -21,7 +21,7 @@ To hear what an MPC makes without one, `mise run bench:separate song.wav`, or `m
 | `plugin/` | What runs inside MPC: the screen (a VST2 insert effect), its pictures in `art/`, and in `script/` the controller script that adds stems to the sample pool |
 | `service/` | `stemmerd` (Go): downloads models, runs the engine, writes the stems |
 | `engine/` | The separation engine: `gen2/` has pinned sources, our patches and the cross-compiler setup, `gen1/` is the one for the 32-bit MPCs |
-| `desktop/` | Splitting on a computer, without an MPC |
+| `desktop/` | A stem splitter for computers. It stands on its own, with its own `mise.toml`, and the plugin doesn't use it |
 | `tools/` | `release/` packages the plugin, `device/` installs on a development MPC, `models/` makes the model list and converts models, `bench/` times and compares |
 | `docs/` | The manual, how it works, and how to test and release |
 
