@@ -1,8 +1,9 @@
 name: Desktop
 
-# Splits a test clip on each kind of computer desktop/stems.py is for, with the command from its README.
+# Splits a test clip on each kind of computer desktop/stems.py is for, after a pull request that changes it is merged, or by hand.
 on:
-  push:
+  pull_request:
+    types: [closed]
     branches: [main]
     paths: ["desktop/stems.py", ".github/workflows/desktop.yml"]
   workflow_dispatch:
@@ -12,6 +13,7 @@ permissions:
 
 jobs:
   split:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged
     strategy:
       fail-fast: false
       matrix:
@@ -22,6 +24,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }} # what was merged; empty when started by hand
       - uses: jdx/mise-action@v5
         with:
           install: false

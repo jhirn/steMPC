@@ -1,10 +1,10 @@
 name: CI
 
-# Every push and pull request: the same checks as `mise run ci` locally.
+# After a pull request is merged, or by hand: the same checks as `mise run ci` locally. Releases run them too, in release.yml.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [closed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,8 +12,11 @@ permissions:
 
 jobs:
   ci:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged
     runs-on: ubuntu-24.04-arm # the plugin's tests run in an arm64 container, as on the MPC
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }} # what was merged; empty when started by hand
       - uses: jdx/mise-action@v5
       - run: mise run --jobs 1 ci
