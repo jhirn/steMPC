@@ -317,6 +317,17 @@ func TestFindFile(t *testing.T) {
 	if got := findFile(poolSample{name: "Kick", frames: 100}, nil, drives, true); got != filepath.Join(d, "a", "Packs", "Kick.wav") {
 		t.Error("a file of its own", got)
 	}
+	take := put(123, "b", "MPC Documents", "Temporary Files", "Temporary Recordings", "027aaa38.wav")
+	if got := findFile(poolSample{name: "New Sample", frames: 123}, nil, drives, false); got != take {
+		t.Error("a recording that isn't saved", got)
+	}
+	if got := findFile(poolSample{name: "New Sample", frames: 123}, nil, drives, true); got != "" {
+		t.Error("it isn't a file of its own", got)
+	}
+	put(123, "b", "MPC Documents", "Temporary Files", "Temporary Recordings", "5f988665.wav")
+	if got := findFile(poolSample{name: "New Sample", frames: 123}, nil, drives, false); got != "" {
+		t.Error("two of the same length", got)
+	}
 	if got := stemsFolder(project, drives); got != filepath.Join(d, "b", "Samples", "steMPC") {
 		t.Error(got)
 	}

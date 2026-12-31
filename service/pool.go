@@ -343,7 +343,7 @@ const driveTime = 10 * time.Second
 
 // findFile looks for a sample's file by name and length: in the given places, in each drive's Samples and MPC Documents
 // (saved projects) folders, then in the rest of the drives. It stops at the first match.
-// With own, a project's copy or a temporary file doesn't count.
+// With own, a project's copy or a temporary file doesn't count. Without, a recording that isn't saved yet is the last resort.
 func findFile(want poolSample, places, drives []string, own bool) (found string) {
 	if want.frames == 0 {
 		return ""
@@ -390,6 +390,26 @@ func findFile(want poolSample, places, drives []string, own bool) (found string)
 	for _, d := range drives {
 		if look(d, rest) {
 			return
+		}
+	}
+	if !own {
+		return findUnsaved(want, drives)
+	}
+	return
+}
+
+// findUnsaved looks for a recording from after the last save. MPC has it on a drive already, but under a name of its own, so
+// only the length tells which it is. With two of that length it can't be told, and none is returned.
+func findUnsaved(want poolSample, drives []string) (found string) {
+	for _, d := range drives {
+		l, _ := filepath.Glob(filepath.Join(d, "MPC Documents", "Temporary Files", "*", "*.wav"))
+		for _, p := range l {
+			if w, err := wavHeader(p); err == nil && w.frames == want.frames {
+				if found != "" {
+					return ""
+				}
+				found = p
+			}
 		}
 	}
 	return
