@@ -115,7 +115,10 @@ def split(path, cli, model, threads):
             if done := re.findall(rb"(\d+(?:\.\d+)?) ?%", said):
                 show(f"{path.name}: {float(done[-1]):.0f} %")
         show()
-        if p.wait():
+        if p.wait() and "BSR_FORCE_CPU" not in env:
+            print(f"{path.name}: the graphics chip didn't work, trying the processor")
+            return split(path, cli, model, os.cpu_count())
+        if p.returncode:
             sys.exit(f"{path.name}: the engine stopped ({p.returncode})\n{said.decode(errors='replace')}")
         took = time.time() - start
         out.mkdir(exist_ok=True)
