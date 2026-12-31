@@ -12,7 +12,7 @@ mise run preview   # draw the plugin's screen to tmp/page_*.png
 
 The first `mise run release` also downloads a compiler and builds the engine, which takes a few minutes.
 
-To hear or time a split without an MPC, use [desktop/](desktop/README.md). `mise run stems:mpc song.wav` runs the engine and settings of the Gen2 MPCs on your computer.
+To hear or time a split without an MPC, use [desktop/](desktop/README.md). `mise run separate:mpc song.wav` runs the engine and settings of the Gen2 MPCs on your computer.
 
 ## Where things are
 
