@@ -11,4 +11,7 @@ The stems land in `input stems`. MP3, FLAC, AIFF and OGG work too. The first run
 
 Want something hard to split? `mise run separate --clips` gets three test clips.
 
-To hear exactly what a Gen2 MPC makes, on a Mac or Linux PC: `mise run separate:mpc input.wav`
+To hear what an MPC makes, on a Mac or Linux PC:
+
+- `mise run separate:mpc input.wav` for Gen2
+- `mise run separate:mpc --gen1 input.wav` for Gen1

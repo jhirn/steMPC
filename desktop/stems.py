@@ -98,9 +98,20 @@ def read(path):
     return x if rate == RATE else soxr.resample(x, rate, RATE)
 
 
-def split(path, cli, model, threads):
+def eight_bit(cli, model):
+    """The model as a Gen1 MPC converts it."""
+    small = model.with_name("bs_roformer_sw_6stem-8bit.gguf")
+    if not small.exists():
+        print("converting the model to 8 bits, once")
+        part = small.with_name(small.name + ".part")
+        subprocess.run([cli, "-make", model, part], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        part.replace(small)
+    return small
+
+
+def split(path, cli, model, threads, kind=""):
     x = read(path)
-    out = pathlib.Path(f"{path.stem} stems")
+    out = pathlib.Path(f"{path.stem}{kind} stems")
     env = os.environ | {"BSR_XFADE": str(CROSSFADE)}  # for steMPC's own build of the engine; the author's doesn't know it
     env |= {"DYLD_LIBRARY_PATH": str(cli.parent), "LD_LIBRARY_PATH": str(cli.parent)}
     if threads:
@@ -145,9 +156,11 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("songs", nargs="*", type=pathlib.Path)
     a.add_argument("--clips", action="store_true", help="download the test clips")
-    a.add_argument("--engine", type=pathlib.Path, help="use this engine instead of downloading one")
-    a.add_argument("--threads", type=int, help="run on the processor with this many threads")
+    a.add_argument("--mpc", type=pathlib.Path, metavar="FOLDER", help="use the MPC's own engine, built in this folder")
+    a.add_argument("--gen1", action="store_true", help="with --mpc: the engine and 8-bit model of the Gen1 MPCs")
     a = a.parse_args()
+    if a.gen1 and not a.mpc:
+        sys.exit("--gen1 goes with separate:mpc")
     if a.clips:
         clips()
     elif not a.songs:
@@ -155,9 +168,11 @@ def main():
     if missing := [str(s) for s in a.songs if not s.is_file()]:
         sys.exit("no such file: " + ", ".join(missing))
     if a.songs:
-        cli, model = a.engine.resolve() if a.engine else engine(), fetch(*MODEL, HOME / MODEL[0].rsplit("/", 1)[1])
+        cli, model = a.mpc.resolve() / ("gen1" if a.gen1 else "bs_roformer-cli") if a.mpc else engine(), fetch(*MODEL, HOME / MODEL[0].rsplit("/", 1)[1])
+        if a.gen1:
+            model = eight_bit(cli, model)
         for s in a.songs:
-            split(s, cli, model, a.threads)
+            split(s, cli, model, 8 if a.mpc else None, " gen1" if a.gen1 else " gen2" if a.mpc else "")
 
 
 if __name__ == "__main__":

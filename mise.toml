@@ -27,10 +27,10 @@ outputs = ["build/gen2/bs_roformer-cli"]
 run = "engine/gen2/build.sh"
 
 [tasks."build:desktop"]
-description = "Build the same engine for this computer, macOS or Linux, for mise run separate:mpc"
-sources = ["engine/gen2/**/*"]
-outputs = ["build/desktop/bs_roformer-cli"]
-run = "engine/gen2/build.sh desktop"
+description = "Build both engines for this computer, macOS or Linux, for mise run separate:mpc"
+sources = ["engine/**/*"]
+outputs = ["build/desktop/bs_roformer-cli", "build/desktop/gen1"]
+run = ["engine/gen2/build.sh desktop", "engine/gen1/build.sh desktop"]
 
 [tasks."build:service"]
 description = "Cross-compile the service for the MPC (linux/arm64, static)"
