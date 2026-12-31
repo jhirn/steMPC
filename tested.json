@@ -2,5 +2,8 @@
   {"id": "stempc", "version": "0.1.0", "device": "MPC Live III (Gen2)", "firmware": "3.11", "date": "2026-12-27"},
   {"id": "stempc", "version": "0.1.1", "device": "MPC Live III (Gen2)", "firmware": "3.11", "date": "2026-12-27"},
   {"id": "stempc", "version": "0.2.0", "device": "MPC Live III (Gen2)", "firmware": "3.11", "date": "2026-12-28"},
-  {"id": "stempc", "version": "0.3.0", "device": "MPC Live III (Gen2)", "firmware": "3.11", "date": "2026-12-29"}
+  {"id": "stempc", "version": "0.3.0", "device": "MPC Live III (Gen2)", "firmware": "3.11", "date": "2026-12-29"},
+  {"id": "stempc", "version": "0.3.0", "device": "MPC One+", "firmware": "3.11", "date": "2026-12-30", "by": "a user, with Works for me in the Open MPC catalog"},
+  {"id": "stempc", "version": "0.3.0", "device": "MPC One", "firmware": "3.11", "date": "2026-12-30", "by": "a user, with Works for me in the Open MPC catalog"},
+  {"id": "stempc", "version": "0.3.0", "device": "MPC Key 37", "firmware": "3.11", "date": "2026-12-31", "by": "a user, with Works for me in the Open MPC catalog"}
 ]
