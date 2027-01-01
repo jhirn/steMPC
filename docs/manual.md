@@ -94,9 +94,9 @@ you remove it.
 
 A download shows how far it is, then "Checking the download". Without enough free space it doesn't start, and says how much is needed and how much is free.
 
-The list is part of steMPC, so it shows without internet too, and the models you have keep working. Only **Get** needs Hugging Face.
+The list is part of steMPC, so it shows without internet too. Models you've downloaded keep working offline, and also when they're taken off Hugging Face. Only **Get** needs it. It's a good idea to [keep a copy](own-models.md#keep-a-copy-of-your-models) of the ones you care about.
 
-On Gen2 you can also add models that aren't in the list: [Add your own models](own-models.md).
+On Gen2 you can also add models that aren't in the list: [Add your own models](own-models.md). They have to be RoFormer models for now. Support for more engines is coming soon.
 
 steMPC's engine reads RoFormer models in the GGUF format. The 4-stem models I found on Hugging Face, and those for more than 6 instruments, are only
 there as PyTorch files, which it can't read.

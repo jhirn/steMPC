@@ -103,6 +103,8 @@ const (
 	converting
 )
 
+var errGone = errors.New("No longer on Hugging Face")
+
 // room is the free space a download needs. On a Gen1 MPC the download and the converted model are both there for a while.
 func (m model) room() int64 { return m.Size + m.Eight + 50<<20 }
 
@@ -149,6 +151,9 @@ func (m model) download(ctx context.Context, dir string, progress func(s step, d
 		have = n
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if err == errGone {
+			return err
 		}
 		if err != nil && try >= 4 {
 			return fmt.Errorf("download failed: %w", err)
@@ -208,6 +213,8 @@ func (m model) fetch(ctx context.Context, part string, have int64, progress func
 	case 206:
 	case 200:
 		flag, have = os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0
+	case 401, 403, 404, 410: // what Hugging Face says about a model that was deleted or made private
+		return have, errGone
 	default:
 		return have, fmt.Errorf("the server answered %s", res.Status)
 	}

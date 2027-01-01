@@ -4,6 +4,8 @@ Copy a RoFormer model in the GGUF format to the `steMPC Models` folder on a driv
 about 15 seconds later, without a restart, and you select it like any other. Nothing is downloaded, so the MPC
 doesn't need internet.
 
+For now these have to be RoFormer models, because that's what steMPC's engine runs. Support for more engines is coming soon.
+
 This works on Gen2 MPCs only. The Gen1 engine just runs the models in its list.
 
 ## What works
@@ -35,6 +37,14 @@ scp my-model.gguf "root@<MPC address>:/nvme/VST2 Plugins/jhirn - VST - steMPC/mo
 ```
 
 An update of steMPC keeps the models in that folder. Removing steMPC deletes them.
+
+## Keep a copy of your models
+
+A model you've downloaded keeps working if it's taken off Hugging Face, or if the MPC never goes online again. You just can't download it a second time,
+so copy the `.gguf` files you care about to your computer. They're in `steMPC Models` on the drive you chose, or in the
+`models` folder above if you chose the internal storage.
+
+To get one back, copy it to the same folder with the same name. steMPC recognizes it and everything is as it was.
 
 ## Name the stems
 

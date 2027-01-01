@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -89,5 +91,46 @@ func TestOwnModels(t *testing.T) {
 	s.command("delete")
 	if _, err := os.Stat(filepath.Join(dir, "bf.txt")); err == nil || len(s.owned) != 3 || s.used != get("My Mix").ID || s.open {
 		t.Fatal("not removed", s.used, s.open)
+	}
+}
+
+// A model that was taken off Hugging Face can't be downloaded, but it works where it is, also when it comes back from a copy.
+func TestGoneFromHuggingFace(t *testing.T) {
+	gone := httptest.NewServer(http.NotFoundHandler())
+	defer gone.Close()
+	file := testGGUF("bs_roformer", 1, ggmlF16, 5000)
+	a := model{ID: "a", Name: "A", URL: gone.URL, Size: int64(len(file)), Stems: []string{"Vocals"}, Rest: "Music"}
+	b := a
+	b.ID, b.Name = "b", "B"
+	s := &service{dir: t.TempDir(), run: t.TempDir(), shelf: shelf{models: []model{a, b}}}
+	p := b.path(s.modelDir())
+	os.MkdirAll(s.modelDir(), 0755)
+	os.WriteFile(p, file, 0644)
+	s.loadModels()
+	s.settle()
+	if s.used != "b" || !s.ready(s.model()) {
+		t.Fatal("not usable offline")
+	}
+	s.command("get a")
+	for i := 0; i < 100; i++ {
+		s.mu.Lock()
+		busy := s.cancel != nil
+		s.mu.Unlock()
+		if !busy {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if s.dlText != "No longer on Hugging Face" || s.used != "b" || !s.ready(s.model()) {
+		t.Fatal(s.dlText, s.used)
+	}
+	os.Rename(p, p+"-copy")
+	if s.has(b) {
+		t.Fatal("it is gone")
+	}
+	os.Rename(p+"-copy", p)
+	s.checkDrives()
+	if !s.has(b) || len(s.owned) != 0 || !slices.Equal(s.byID("b").names(), []string{"Vocals", "Music"}) {
+		t.Fatal("a copy put back should be the same model")
 	}
 }
