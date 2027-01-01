@@ -1763,6 +1763,13 @@
    "type": "readout",
    "display": "string",
    "automatable": false
+  },
+  {
+   "key": "report",
+   "name": "Save report",
+   "type": "trigger",
+   "momentary": true,
+   "automatable": false
   }
  ]
 }

@@ -1,3 +1,5 @@
 :root { --seg-size: 22px; --radius: 8px; }
 /* one text size for the big button and one for the small ones, instead of filling each */
 .button-tx { font-size: 28px !important; letter-spacing: 0.03em !important; }
+/* Save report: like the buttons beside it */
+.button-bg[width="200"][height="58"] + .button-tx { font-size: 18px !important; font-weight: 600 !important; letter-spacing: 0.02em !important; fill: #f2f2f4 !important; }

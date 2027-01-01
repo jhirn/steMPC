@@ -21,6 +21,7 @@
 #include <unistd.h>
 #include "engine.h"
 #include "plugin_dir.h"
+#include "report.h"
 
 #define RUN_DIR "/run/stempc"
 #define TXT 128
@@ -112,7 +113,7 @@ typedef struct {
     char id[24]; /* tells this instance's previews from another's */
     clip_t *_Atomic next, *_Atomic dead;
     clip_t *cur; /* the audio thread's */
-    atomic_int stop, playing;
+    atomic_int stop, playing, report; /* report: one was asked for */
 } st_t;
 
 static long long now_ms(void) {
@@ -165,6 +166,33 @@ static int start_service(void) { /* or why it can't: an errno */
     if (!posix_spawn(&pid, "/usr/bin/systemd-run", &fa, NULL, argv, envp)) waitpid(pid, NULL, 0);
     posix_spawn_file_actions_destroy(&fa);
     return 0;
+}
+
+/* saves a report, and says where */
+static void save_report(char *said, int n) {
+    char dir[512] = "";
+    int p[2];
+    pid_t pid;
+    strcpy(said, "The report couldn't be saved");
+    if (!mpc_plugin_dir(dir, sizeof dir)) strcpy(dir, "unknown");
+    if (pipe2(p, O_CLOEXEC)) return;
+    char *argv[] = {"sh", "-c", (char *)REPORT, "report", dir, NULL};
+    char *envp[] = {"PATH=/usr/sbin:/usr/bin:/sbin:/bin", NULL};
+    posix_spawn_file_actions_t fa;
+    posix_spawn_file_actions_init(&fa);
+    posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
+    posix_spawn_file_actions_adddup2(&fa, p[1], 1);
+    posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0);
+    int bad = posix_spawn(&pid, "/bin/sh", &fa, NULL, argv, envp);
+    posix_spawn_file_actions_destroy(&fa);
+    close(p[1]);
+    if (!bad) {
+        ssize_t got = read(p[0], said, n - 1); /* one line, at the end */
+        if (got > 0) said[got] = 0, said[strcspn(said, "\n")] = 0;
+        else strcpy(said, "The report couldn't be saved");
+        waitpid(pid, NULL, 0);
+    }
+    close(p[0]);
 }
 
 static void put(char *d, const char *v) {
@@ -329,7 +357,8 @@ static void coast(st_t *s, long long now, long long ms) {
 static void *worker(void *p) {
     st_t *s = p;
     int since = 1000, tries = 0, why = 0, preview = -1, played = 0;
-    char *was = NULL;
+    char *was = NULL, said[TXT] = "";
+    long long until = 0; /* how long said stays on the screen */
     long long before = now_ms();
     for (;;) {
         pthread_mutex_lock(&s->mu);
@@ -345,6 +374,18 @@ static void *worker(void *p) {
             if (service_up(s)) tries = 0;
             else if (tries++ < 3 || why) why = start_service();
         }
+        int report = atomic_load(&s->report);
+        if (report == 1) { /* say so first, it can take a few seconds */
+            strcpy(said, "Saving a report");
+            atomic_store(&s->report, 2);
+        } else if (report == 2) {
+            save_report(said, sizeof said);
+            atomic_store(&s->report, 0);
+            until = now_ms() + 10000;
+        }
+        int ended = until && now > until;
+        if (ended) until = 0, *said = 0;
+        if (report || ended) free(was), was = NULL;
         char *b = read_state();
         if (!b && (b = malloc(400))) { /* the texts of path and hint are written over the empty list */
             if (why == ENOENT) snprintf(b, 400, "phase=error\nstatus=steMPC isn't complete\nact=hidden\npath=A part of steMPC is missing\nhint=Install it again with the Plugin Manager\n");
@@ -360,6 +401,7 @@ static void *worker(void *p) {
             memset(&v, 0, sizeof v);
             parse(b, &v);
             b = NULL;
+            if (*said && !v.e[E_ACT]) v.e[E_ACT] = 8, put(v.text[T_DLTEXT], said); /* where a failed download says why */
             pthread_mutex_lock(&s->mu);
             show_view(s, &v);
             pthread_mutex_unlock(&s->mu);
@@ -490,7 +532,8 @@ static void set_param(void *inst, const char *key, const char *val) {
         return;
     }
     if (v < 0.5f) return; /* the rest are taps */
-    if (!strcmp(key, "addpool")) send_cmd(s, "pool");
+    if (!strcmp(key, "report")) atomic_store(&s->report, 1);
+    else if (!strcmp(key, "addpool")) send_cmd(s, "pool");
     else for (i = 0; i < COUNT(PLAIN); i++) if (!strcmp(key, PLAIN[i])) send_cmd(s, key);
 }
 
