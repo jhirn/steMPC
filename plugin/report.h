@@ -38,4 +38,4 @@ static const char REPORT[] =
     "  seen=1; cp $T \"$d/steMPC report.txt\" 2>/dev/null && n=$((n+1)) && w=${d##*/}\n"
     "done; sync\n"
     /* not on the internal drive: it's hard to get a file off that */
-    "case $seen$n in 00) echo 'Plug in a USB drive first' ;; 10) echo \"The report couldn't be saved\" ;; 11) echo \"Report saved to $w\" ;; *) echo \"Report saved to $n drives\" ;; esac\n";
+    "case $seen$n in 00) echo 'Plug in a USB drive first' ;; 10) echo \"The report couldn't be saved\" ;; 11) echo \"Report saved to $w/steMPC report.txt\" ;; *) echo \"steMPC report.txt saved to $n drives\" ;; esac\n";
