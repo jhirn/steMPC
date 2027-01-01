@@ -106,14 +106,16 @@ func (s *service) ask(ctx context.Context, what string, files []made, wait time.
 }
 
 func (s *service) setLink(ok bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	link := -1
+	link, off := -1, ""
 	if ok {
 		link = 1
+	} else {
+		off = turnedOff()
 	}
-	if link != s.link {
-		s.link = link
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if link != s.link || off != s.setting {
+		s.link, s.setting = link, off
 		if s.cancel == nil && s.phase == "ready" {
 			s.settle()
 		}
@@ -140,6 +142,22 @@ var scriptFiles = []string{"stempc.lua", "stempc.ini"}
 
 // settingsFiles are where MPC keeps its list of plugins, as in Open MPC's installer.
 var settingsFiles = []string{"/media/az01-internal/Settings/*/MPC.settings", "/data/Settings/*/MPC.settings"}
+
+// turnedOff is the setting steMPC needs that is off in MPC's preferences; "" when none is, or when it can't tell.
+func turnedOff() string {
+	for _, g := range settingsFiles {
+		l, _ := filepath.Glob(g)
+		for _, f := range l {
+			b, _ := os.ReadFile(f)
+			for _, x := range [][2]string{{"Enabled", "Enable Enhancements"}, {"UnverifiedControllerScripts", "Unverified Controller Scripts"}} {
+				if strings.Contains(string(b), `<VALUE name="Enhancements.`+x[0]+`" val="0"/>`) {
+					return x[1]
+				}
+			}
+		}
+	}
+	return ""
+}
 
 // uninstalled is whether MPC's list of plugins no longer has steMPC. An update leaves it there. When in doubt it is false.
 func uninstalled() bool {

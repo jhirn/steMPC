@@ -538,6 +538,8 @@ func stemsFolder(sample string, drives []string) string {
 
 func (s *service) poolTitle() (title, hint string) {
 	switch {
+	case s.link < 0 && s.setting != "":
+		return "Turn on " + strings.TrimPrefix(s.setting, "Enable "), "It's in Preferences > Enhancements. Then restart MPC"
 	case s.link < 0:
 		return "Restart MPC to see your samples", "Unverified Controller Scripts has to be on in Preferences > Enhancements"
 	case s.link == 0:

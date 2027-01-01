@@ -4,6 +4,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
+#include <errno.h>
 #include <fcntl.h>
 #include <math.h>
 #include <pthread.h>
@@ -149,11 +150,11 @@ static int service_up(st_t *s) { /* a hello that arrives means it is running, an
     return s->sock >= 0 && sendto(s->sock, "hello", 5, MSG_DONTWAIT | MSG_NOSIGNAL, (struct sockaddr *)&a, sizeof a) == 5;
 }
 
-static void start_service(void) {
+static int start_service(void) { /* or why it can't: an errno */
     char dir[512], exe[600];
-    if (!mpc_plugin_dir(dir, sizeof dir)) return;
+    if (!mpc_plugin_dir(dir, sizeof dir)) return 0;
     snprintf(exe, sizeof exe, "%s/stemmerd", dir);
-    if (access(exe, X_OK)) return;
+    if (access(exe, X_OK)) return errno;
     /* its own systemd unit, without MPC's LD_PRELOAD; it outlives MPC restarts and leaves by itself when idle */
     char *argv[] = {"systemd-run", "--collect", "--quiet", "--unit=stempc", exe, NULL};
     char *envp[] = {"PATH=/usr/sbin:/usr/bin:/sbin:/bin", NULL};
@@ -163,6 +164,7 @@ static void start_service(void) {
     pid_t pid;
     if (!posix_spawn(&pid, "/usr/bin/systemd-run", &fa, NULL, argv, envp)) waitpid(pid, NULL, 0);
     posix_spawn_file_actions_destroy(&fa);
+    return 0;
 }
 
 static void put(char *d, const char *v) {
@@ -326,7 +328,7 @@ static void coast(st_t *s, long long now, long long ms) {
 
 static void *worker(void *p) {
     st_t *s = p;
-    int since = 1000, tries = 0, preview = -1, played = 0;
+    int since = 1000, tries = 0, why = 0, preview = -1, played = 0;
     char *was = NULL;
     long long before = now_ms();
     for (;;) {
@@ -341,11 +343,15 @@ static void *worker(void *p) {
         if (++since >= 60) { /* every 3 s */
             since = 0;
             if (service_up(s)) tries = 0;
-            else if (tries++ < 3) start_service();
+            else if (tries++ < 3 || why) why = start_service();
         }
         char *b = read_state();
-        if (!b && (b = malloc(200)))
-            snprintf(b, 200, "phase=error\nstatus=%s\nact=hidden\n", tries > 3 ? "The stemmer service didn't start" : "Starting");
+        if (!b && (b = malloc(400))) { /* the texts of path and hint are written over the empty list */
+            if (why == ENOENT) snprintf(b, 400, "phase=error\nstatus=steMPC isn't complete\nact=hidden\npath=A part of steMPC is missing\nhint=Install it again with the Plugin Manager\n");
+            else if (why) snprintf(b, 400, "phase=error\nstatus=steMPC can't run here\nact=hidden\npath=MPC won't run steMPC from this drive\nhint=Install it on the internal drive with the Plugin Manager\n");
+            else if (tries > 3) snprintf(b, 400, "phase=error\nstatus=The stemmer service didn't start\nact=hidden\npath=steMPC didn't start\nhint=Turn the MPC off and on. If that doesn't help, install steMPC again\n");
+            else snprintf(b, 400, "phase=error\nstatus=Starting\nact=hidden\n");
+        }
         int playing = atomic_load(&s->playing), news = b && (!was || strcmp(b, was));
         if (news) {
             free(was);

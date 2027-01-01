@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 
 - You can add your own models on Gen2: copy a file to the MPC and it shows up in MODELS. [How to do it](https://github.com/jhirn/steMPC/blob/v0.3.1/docs/own-models.md).
 
+- steMPC tells you when a setting it needs is off in Preferences > Enhancements, and when its install isn't complete.
+
 ### Fixed
 
 - A new recording can be split without saving the project first.

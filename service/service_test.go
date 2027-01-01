@@ -824,6 +824,36 @@ func TestUninstalled(t *testing.T) {
 	}
 }
 
+func TestTurnedOff(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "MPC.settings")
+	old := settingsFiles
+	settingsFiles = []string{f}
+	defer func() { settingsFiles = old }()
+	s := &service{run: t.TempDir(), dir: t.TempDir(), shelf: shelf{models: models}}
+	value := func(name, v string) string {
+		return `  <VALUE name="Enhancements.` + name + `" val="` + v + `"/>` + "\n"
+	}
+	for _, c := range [][3]string{
+		{"1", "1", "Restart MPC to see your samples"},
+		{"1", "0", "Turn on Unverified Controller Scripts"},
+		{"0", "1", "Turn on Enhancements"},
+	} {
+		os.WriteFile(f, []byte(value("Enabled", c[0])+value("UnverifiedControllerScripts", c[1])), 0644)
+		s.setLink(false)
+		if title, _ := s.poolTitle(); title != c[2] {
+			t.Error(c, title)
+		}
+	}
+	os.Remove(f) // can't tell
+	s.setLink(false)
+	if title, _ := s.poolTitle(); title != "Restart MPC to see your samples" {
+		t.Error(title)
+	}
+	if s.setLink(true); s.setting != "" {
+		t.Error("it is there, so nothing is off")
+	}
+}
+
 func TestStoresAndCleanUp(t *testing.T) {
 	d := t.TempDir()
 	card := filepath.Join(d, "card")

@@ -56,7 +56,8 @@ type service struct {
 	answer    chan int
 	parts     []string
 	listening atomic.Bool
-	link      int // is the controller script there: 0 not known yet, 1 yes, -1 no
+	link      int    // is the controller script there: 0 not known yet, 1 yes, -1 no
+	setting   string // the setting that keeps it from loading, if that is why
 }
 
 // settle sets the phase for when nothing is going on.
@@ -71,6 +72,9 @@ func (s *service) settle() {
 		s.detail = "Press ADD TO POOL to add them to this project"
 		if s.link < 0 {
 			s.detail = "Restart MPC once, then press ADD TO POOL"
+			if s.setting != "" {
+				s.detail = s.setting + " is off"
+			}
 		}
 		return
 	}
@@ -80,6 +84,9 @@ func (s *service) settle() {
 	}
 	if s.link < 0 {
 		s.detail = "Restart MPC once so stems can reach the pool"
+		if s.setting != "" {
+			s.detail = s.setting + " is off"
+		}
 	}
 }
 

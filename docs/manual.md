@@ -21,7 +21,11 @@ If it's empty, look at the message in it:
 |---|---|
 | No samples in this project yet | The project has no samples yet. Load or record one |
 | Restart MPC to see your samples | steMPC isn't connected to the pool. Check that **Unverified Controller Scripts** is on in **Preferences > Enhancements**, then turn the MPC off and on. This is needed once after installing |
+| Turn on Unverified Controller Scripts, or Turn on Enhancements | That setting is off. Turn it on in **Preferences > Enhancements**, then turn the MPC off and on |
 | Reading the sample pool | Wait a few seconds |
+| A part of steMPC is missing | The install isn't complete. Install it again with the Plugin Manager |
+| MPC won't run steMPC from this drive | MPC OS doesn't run programs from some drives. Install steMPC on the internal drive |
+| steMPC didn't start | Turn the MPC off and on. If that doesn't help, install steMPC again |
 
 If the list still doesn't match the project after that, [open an issue](https://github.com/jhirn/steMPC/issues) with the message you see, your MPC model and its MPC OS version.
 
