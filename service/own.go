@@ -20,6 +20,15 @@ const settled = 10 * time.Second // how long a file must have been left alone: i
 
 func namesFile(p string) string { return strings.TrimSuffix(p, filepath.Ext(p)) + ".txt" }
 
+// fileNames are what the files of these models can be called, also those of a Gen1 MPC.
+func fileNames(l []model) map[string]bool {
+	n := map[string]bool{}
+	for _, m := range l {
+		n[m.ID+".gguf"], n[m.ID+"-8bit.gguf"], n[filepath.Base(m.path(""))] = true, true, true
+	}
+	return n
+}
+
 // ready means it can split now.
 func (s *service) ready(m model) bool { return s.has(m) && m.bad == "" && !m.raw }
 
@@ -29,10 +38,7 @@ func (s *service) findOwn() bool {
 		return false
 	}
 	rest := slices.DeleteFunc(slices.Clone(s.models), func(m model) bool { return m.own })
-	known := map[string]bool{}
-	for _, m := range rest {
-		known[m.ID+".gguf"], known[m.ID+"-8bit.gguf"], known[filepath.Base(m.path(""))] = true, true, true
-	}
+	known := fileNames(rest)
 	var found []model
 	for _, dir := range s.shelves() {
 		l, _ := os.ReadDir(dir)

@@ -5,6 +5,7 @@ Open MPC keeps a plugin's own data (--user-data) through updates and through an 
 usage: python tools/release/finish_zip.py build/dist/steMPC-<version>-mpc-aarch64.zip
 """
 import hashlib
+import json
 import os
 import sys
 import zipfile
@@ -24,9 +25,11 @@ def replace(name, old, new):
 
 
 replace("uninstall.sh", b"USER_DATA='models'", b"USER_DATA=''")
-data["uninstall.sh"] += open("tools/release/uninstall_extra.sh", "rb").read()
+names = sorted({n for m in json.load(open("service/catalog.json")) for n in (m["id"] + ".gguf", m["id"] + "-8bit.gguf", m.get("local") or m["id"] + ".gguf")})
+assert not any(" " in n or "'" in n for n in names), names
+data["uninstall.sh"] += open("tools/release/uninstall_extra.sh", "rb").read().replace(b"@MODELS@", " ".join(names).encode())
 replace("INSTALL.md", b"when you upgrade and uninstall, and moves", b"when you upgrade, and moves")
-replace("INSTALL.md", b"Files you added yourself are kept.", b"The models go too, wherever they are stored. Your stems are kept.")
+replace("INSTALL.md", b"Files you added yourself are kept.", b"The models you downloaded go too, wherever they are stored. Your stems, and models you added to a drive yourself, are kept.")
 data["LICENSE"] = open("LICENSE", "rb").read()
 sums = info["SHA256SUMS"]
 new = info["LICENSE"] = zipfile.ZipInfo(root + "/LICENSE", sums.date_time)  # the same date as the rest: a rebuild gives the same zip

@@ -5,14 +5,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-31
+
 ### Added
 
-- You can add your own models on Gen2: copy a file to the MPC and it shows up in MODELS. [How to do it](https://github.com/jhirn/steMPC/blob/main/docs/own-models.md).
+- You can add your own models on Gen2: copy a file to the MPC and it shows up in MODELS. [How to do it](https://github.com/jhirn/steMPC/blob/v0.3.1/docs/own-models.md).
 
 ### Fixed
 
 - A new recording can be split without saving the project first.
 - Samples you edited in MPC are split the way they are now. When steMPC can't tell, it asks you to save the project first.
+- When a model in the list is gone from Hugging Face, **Get** says so. Models you've already downloaded keep working.
 
 ## [0.3.0] - 2026-12-29
 

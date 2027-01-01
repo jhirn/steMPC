@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -160,11 +161,14 @@ func uninstalled() bool {
 // MPC's own tools keep a plugin's models folder; the uninstaller in our zip (tools/release/finish_zip.py) does the same as this. Only our own files go. The stems are the user's, and stay.
 func (s *service) cleanUp() {
 	s.removeScript()
+	ours := fileNames(models) // the user's own stay
+	for n := range fileNames(slices.DeleteFunc(slices.Clone(s.models), func(m model) bool { return m.own })) {
+		ours[n] = true
+	}
 	for _, d := range s.shelves() {
-		for _, e := range []string{"*.gguf", "*.gguf.part", "*.gguf.gen1", "*.gguf.new"} {
-			l, _ := filepath.Glob(filepath.Join(d, e))
-			for _, p := range l {
-				os.Remove(p)
+		for n := range ours {
+			for _, e := range []string{"", ".part", ".gen1", ".new"} {
+				os.Remove(filepath.Join(d, n+e))
 			}
 		}
 		for _, f := range []string{"in-use", "settings", "own.json"} {

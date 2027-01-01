@@ -36,7 +36,8 @@ If you have SSH on your MPC you can also copy straight to its internal drive:
 scp my-model.gguf "root@<MPC address>:/nvme/VST2 Plugins/jhirn - VST - steMPC/models/"
 ```
 
-An update of steMPC keeps the models in that folder. Removing steMPC deletes them.
+An update of steMPC keeps your models. If you remove steMPC, models you added to a drive stay there, but everything on the internal drive goes, so copy
+those first.
 
 ## Keep a copy of your models
 

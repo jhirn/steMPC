@@ -880,9 +880,10 @@ func TestStoresAndCleanUp(t *testing.T) {
 	}
 	mine := filepath.Join(s.modelDir(), "mine.txt")
 	os.WriteFile(mine, nil, 0644)
+	os.WriteFile(filepath.Join(card, driveDir, "My own.gguf"), nil, 0644)
 	s.cleanUp()
-	if _, err := os.Stat(filepath.Join(card, driveDir)); err == nil {
-		t.Error("models left on the drive")
+	if l, _ := os.ReadDir(filepath.Join(card, driveDir)); len(l) != 1 || l[0].Name() != "My own.gguf" {
+		t.Error("only the user's own model should be left on the drive", l)
 	}
 	if l, _ := os.ReadDir(s.modelDir()); len(l) != 1 {
 		t.Error("only what isn't ours should be left", l)

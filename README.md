@@ -1,10 +1,10 @@
 <h1 align="center">steMPC <sub><sup><i>(/ˌstɛm.piːˈsiː/)</i> An advanced stem splitter for MPC standalone.</sup></sub></h1>
 
-<p align="center"><i><b>v0.3.0</b> · <a href="https://open-mpc.github.io/#p-stempc"><b>Get it on Open MPC</b></a> · <a href="CHANGELOG.md">changelog</a> · <a href="docs/manual.md">manual</a></i></p>
+<p align="center"><i><b>v0.3.1</b> · <a href="https://open-mpc.github.io/#p-stempc"><b>Get it on Open MPC</b></a> · <a href="CHANGELOG.md">changelog</a> · <a href="docs/manual.md">manual</a></i></p>
 
 > [!NOTE]
 > This is the README for the development version, which has things that aren't released yet. For the version you can install now, read the
-> [v0.3.0 README](https://github.com/jhirn/steMPC/blob/v0.3.0/README.md).
+> [v0.3.1 README](https://github.com/jhirn/steMPC/blob/v0.3.1/README.md).
 
 <p align="center"><img src="docs/screenshots/split.png" width="560" alt="The SPLIT screen: the sample pool with a sample's stems listed under it, six stem buttons and SPLIT"></p>
 

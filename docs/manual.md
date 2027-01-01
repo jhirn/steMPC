@@ -135,7 +135,8 @@ The service's log: `journalctl -u stempc`.
 
 ## Uninstall
 
-Remove steMPC in the Plugin Manager. The downloaded models and the controller script go with it. Your stems stay, in `Samples/steMPC`.
+Remove steMPC in the Plugin Manager. The downloaded models and the controller script go with it. Your stems stay, in `Samples/steMPC`. So do
+[models you added yourself](own-models.md) to a drive, but not the ones you put on the internal drive.
 
 Models on a drive that isn't plugged in at that moment can't be removed. Delete the `steMPC Models` folder on it yourself. An update keeps
 your models and settings.
