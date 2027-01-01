@@ -10,12 +10,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 ### Added
 
 - You can add your own models on Gen2: copy a file to the MPC and it shows up in MODELS. [How to do it](https://github.com/jhirn/steMPC/blob/v0.3.1/docs/own-models.md).
-
 - steMPC tells you when a setting it needs is off in Preferences > Enhancements, and when its install isn't complete.
-- **Save report** in MODELS saves a text file with what's needed to find a problem. [What's in it](https://github.com/jhirn/steMPC/blob/v0.3.1/docs/manual.md#send-a-report).
+- The list in MODELS says which drive each installed model is on.
+- The **?** in MODELS lists what to check, and can save a text file with what's needed to find a problem. [What's in it](https://github.com/jhirn/steMPC/blob/v0.3.1/docs/manual.md#send-a-report).
 
 ### Fixed
 
+- MODELS goes back to the list when you've used SPLIT in between, instead of staying on a model's page.
 - A new recording can be split without saving the project first.
 - Samples you edited in MPC are split the way they are now. When steMPC can't tell, it asks you to save the project first.
 - When a model in the list is gone from Hugging Face, **Get** says so. Models you've already downloaded keep working.

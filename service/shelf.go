@@ -498,7 +498,11 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 		}
 		short, _ := m.terms()
 		state, does, look := s.button(m)
-		row(o, "model", state == "Selected", "open "+m.ID, m.Name, size, stems, short, state, does, fmt.Sprint(look), m.About)
+		about := m.About
+		if s.has(m) {
+			about += " · " + s.place(s.home(m))
+		}
+		row(o, "model", state == "Selected", "open "+m.ID, m.Name, size, stems, short, state, does, fmt.Sprint(look), about)
 	}
 
 	title, names, off := s.model().Name, s.model().shown(), s.off()

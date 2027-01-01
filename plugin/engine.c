@@ -42,8 +42,8 @@ enum { E_PHASE, E_MVIEW, E_ACT, E_AUDITION, E_MERGE, E_COUNT };
 static const char *ENUMS[E_COUNT] = {"phase", "mview", "act", "audition", "merge"};
 static const char *WORDS[E_COUNT][12] = {
     {"model", "empty", "ready", "work", "done", "saved", "error", "mready", "mwork", "dready", "dsure"},
-    {"list", "detail"},
-    {"hidden", "none", "part", "busy", "installed", "used", "sure", "loading", "failed"},
+    {"list", "detail", "help"},
+    {"hidden", "none", "part", "busy", "installed", "used", "sure", "loading", "failed", "help"},
     {"off", "on"},
     {"off", "merge", "unpool"},
 };
@@ -114,6 +114,8 @@ typedef struct {
     clip_t *_Atomic next, *_Atomic dead;
     clip_t *cur; /* the audio thread's */
     atomic_int stop, playing, report; /* report: one was asked for */
+    int help; /* the "Not working?" page is open. It is the plugin's own, so that it works without the service */
+    char said[TXT]; /* how saving a report went */
 } st_t;
 
 static long long now_ms(void) {
@@ -354,11 +356,17 @@ static void coast(st_t *s, long long now, long long ms) {
     pthread_mutex_unlock(&s->mu);
 }
 
+static void say(st_t *s, const char *t) {
+    pthread_mutex_lock(&s->mu);
+    snprintf(s->said, sizeof s->said, "%s", t);
+    s->rev++;
+    pthread_mutex_unlock(&s->mu);
+}
+
 static void *worker(void *p) {
     st_t *s = p;
     int since = 1000, tries = 0, why = 0, preview = -1, played = 0;
-    char *was = NULL, said[TXT] = "";
-    long long until = 0; /* how long said stays on the screen */
+    char *was = NULL;
     long long before = now_ms();
     for (;;) {
         pthread_mutex_lock(&s->mu);
@@ -376,16 +384,14 @@ static void *worker(void *p) {
         }
         int report = atomic_load(&s->report);
         if (report == 1) { /* say so first, it can take a few seconds */
-            strcpy(said, "Saving a report");
+            say(s, "Saving");
             atomic_store(&s->report, 2);
         } else if (report == 2) {
+            char said[TXT];
             save_report(said, sizeof said);
+            say(s, said);
             atomic_store(&s->report, 0);
-            until = now_ms() + 10000;
         }
-        int ended = until && now > until;
-        if (ended) until = 0, *said = 0;
-        if (report || ended) free(was), was = NULL;
         char *b = read_state();
         if (!b && (b = malloc(400))) { /* the texts of path and hint are written over the empty list */
             if (why == ENOENT) snprintf(b, 400, "phase=error\nstatus=steMPC isn't complete\nact=hidden\npath=A part of steMPC is missing\nhint=Install it again with the Plugin Manager\n");
@@ -401,7 +407,6 @@ static void *worker(void *p) {
             memset(&v, 0, sizeof v);
             parse(b, &v);
             b = NULL;
-            if (*said && !v.e[E_ACT]) v.e[E_ACT] = 8, put(v.text[T_DLTEXT], said); /* where a failed download says why */
             pthread_mutex_lock(&s->mu);
             show_view(s, &v);
             pthread_mutex_unlock(&s->mu);
@@ -464,7 +469,7 @@ static void midi(void *i, const uint8_t *m, int n) { (void)i, (void)m, (void)n; 
 
 /* buttons that send their own name */
 static const char *PLAIN[] = {"start", "cancel", "download", "use", "remove", "keep", "delete", "back"};
-static const char *TAPPED[] = {"addpool"};
+static const char *TAPPED[] = {"addpool", "report", "help", "helpback"};
 
 static void tap(st_t *s, int l, int row, int side) {
     long long now = now_ms();
@@ -503,11 +508,27 @@ static void drag(st_t *s, int l, float at) {
     pthread_mutex_unlock(&s->mu);
 }
 
+/* MPC doesn't say which tab is open. Something touched in SPLIT does, and then MODELS goes back to its list. */
+static void left_models(st_t *s, const char *key) {
+    static const char *SPLIT[] = {"ptap", "pfold", "opttap"};
+    const char *rest;
+    int i = 0, in = !strcmp(key, "start") || !strcmp(key, "addpool") || !strcmp(key, "pdrag");
+    for (; i < COUNT(SPLIT); i++) in |= row_key(key, SPLIT[i], &rest) >= 0;
+    if (!in) return;
+    pthread_mutex_lock(&s->mu);
+    int back = s->v.e[E_MVIEW] == 1;
+    if (back) s->v.e[E_MVIEW] = 0; /* asked once */
+    if (s->help) s->help = 0, s->rev++;
+    pthread_mutex_unlock(&s->mu);
+    if (back) send_cmd(s, "back");
+}
+
 static void set_param(void *inst, const char *key, const char *val) {
     st_t *s = inst;
     char c[48];
     const char *rest;
     float v = strtof(val, NULL);
+    left_models(s, key);
     for (int l = 0; l < L_COUNT; l++) {
         int i = row_key(key, LISTS[l].tap, &rest);
         if (i >= 0) tap(s, l, i, 0);
@@ -532,7 +553,13 @@ static void set_param(void *inst, const char *key, const char *val) {
         return;
     }
     if (v < 0.5f) return; /* the rest are taps */
-    if (!strcmp(key, "report")) atomic_store(&s->report, 1);
+    int help = !strcmp(key, "help");
+    if (help || !strcmp(key, "helpback")) {
+        pthread_mutex_lock(&s->mu);
+        s->help = help;
+        pthread_mutex_unlock(&s->mu);
+        say(s, "");
+    } else if (!strcmp(key, "report")) atomic_store(&s->report, 1);
     else if (!strcmp(key, "addpool")) send_cmd(s, "pool");
     else for (i = 0; i < COUNT(PLAIN); i++) if (!strcmp(key, PLAIN[i])) send_cmd(s, key);
 }
@@ -567,7 +594,8 @@ static int get_param(void *inst, const char *key, char *b, int n) {
         if (!strcmp(key, "del_1_on")) r = snprintf(b, n, "%d", v->e[E_MERGE] == 2);
         if (!strcmp(key, "aud_1_on")) r = snprintf(b, n, "%d", v->e[E_AUDITION]);
         for (i = 0; i < T_COUNT; i++) if (!strcmp(key, TEXTS[i])) t = v->text[i];
-        for (i = 0; i < E_COUNT; i++) if (!strcmp(key, ENUMS[i])) r = snprintf(b, n, "%d", v->e[i]);
+        for (i = 0; i < E_COUNT; i++) if (!strcmp(key, ENUMS[i])) r = snprintf(b, n, "%d", !s->help ? v->e[i] : i == E_MVIEW ? 2 : i == E_ACT ? 9 : v->e[i]);
+        if (!strcmp(key, "said")) t = s->said;
         for (i = 0; i < COUNT(PLAIN); i++) if (!strcmp(key, PLAIN[i])) r = snprintf(b, n, "0");
         for (i = 0; i < COUNT(TAPPED); i++) if (!strcmp(key, TAPPED[i])) r = snprintf(b, n, "0");
         if ((i = row_key(key, "group", &rest)) >= 0 && i < COUNT(GROUPS)) {

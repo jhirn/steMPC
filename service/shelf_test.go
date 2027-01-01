@@ -200,6 +200,9 @@ func TestModelList(t *testing.T) {
 	if s.used != "sw6" || !s.says("suse=BS-RoFormer SW") || !s.says("scount=1") || !s.says("mview=list") || !s.says("act=hidden") {
 		t.Fatal(s.last)
 	}
+	if !strings.Contains(s.last, "piano, other · Internal\n") || strings.Count(s.last, " · Internal\n") != 1 {
+		t.Fatal("only the installed model says where it is", s.last)
+	}
 	s.models = append(s.models[:1:1], models[1:]...)
 	listed := func() (ids string) {
 		for _, l := range strings.Split(s.last, "\n") {

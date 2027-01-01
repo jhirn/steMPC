@@ -25,7 +25,7 @@
    "name": "Models view",
    "options": [
     "list",
-    "detail"
+    "detail", "help"
    ],
    "default": "list",
    "automatable": false
@@ -42,7 +42,7 @@
     "used",
     "sure",
     "loading",
-    "failed"
+    "failed", "help"
    ],
    "default": "hidden",
    "automatable": false
@@ -1769,6 +1769,27 @@
    "name": "Save report",
    "type": "trigger",
    "momentary": true,
+   "automatable": false
+  },
+  {
+   "key": "help",
+   "name": "Not working",
+   "type": "trigger",
+   "momentary": true,
+   "automatable": false
+  },
+  {
+   "key": "helpback",
+   "name": "Back from Not working",
+   "type": "trigger",
+   "momentary": true,
+   "automatable": false
+  },
+  {
+   "key": "said",
+   "name": "Report result",
+   "type": "readout",
+   "display": "string",
    "automatable": false
   }
  ]

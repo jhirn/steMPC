@@ -137,17 +137,20 @@ steMPC works the same on a Gen1 MPC, but takes longer, and a download needs more
 
 ### Send a report
 
-If that doesn't help, steMPC can save what I need to find out what's wrong:
+The **?** at the bottom right of **MODELS** lists the things to check first. If that doesn't help, steMPC can save what I need to find out what's
+wrong:
 
 1. Plug a USB drive or SD card into the MPC.
-2. Open steMPC, go to **MODELS** and press **Save report** at the bottom right. This works even when steMPC itself doesn't start.
+2. Open steMPC, go to **MODELS**, tap the **?** and press **SAVE REPORT**. This works even when steMPC itself doesn't start.
 3. When it says "Report saved", plug the drive into your computer. The file is called `steMPC report.txt` and isn't in a folder.
 4. Open a [new issue](https://github.com/jhirn/steMPC/issues/new), write what you did and what happened, and drag the file into the text box. You need a free
    GitHub account for that. If you don't have one, send me the file wherever we're already talking.
 
-It has your MPC model and MPC OS version, steMPC's version and files, your models, the names and free space of your drives, the three Enhancements settings steMPC needs, and steMPC's logs.
-The logs can have names of samples in them. It doesn't have audio, passwords or any other settings. It's a plain text file, so you can read it
-before you post it. Nothing is sent by itself.
+It has your MPC model and MPC OS version, steMPC's version and files, the file names of your models, the free space on your drives, memory and temperature, the
+three Enhancements settings steMPC needs, and steMPC's logs.
+
+It doesn't have audio, passwords, network details or any other settings. The names of your drives, samples and projects are taken out. If you added
+[your own models](own-models.md), their file names are in it. It's a plain text file, so you can read it before you post it. Nothing is sent by itself.
 
 ## Uninstall
 
