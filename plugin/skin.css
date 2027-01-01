@@ -4,3 +4,6 @@
 /* the ? in MODELS: a small ring, in a bigger box to touch */
 .button-bg[width="58"][height="58"] { fill: none !important; stroke: #7d7f87 !important; stroke-width: 3.5px !important; rx: 29px; transform: scale(0.5); transform-box: fill-box; transform-origin: center; }
 .button-bg[width="58"][height="58"] + .button-tx { font-size: 18px !important; font-weight: 600 !important; letter-spacing: 0 !important; fill: #7d7f87 !important; }
+/* View report: only its text */
+.button-bg[width="110"][height="54"] { fill: none !important; stroke: none !important; }
+.button-bg[width="110"][height="54"] + .button-tx { font-size: 16px !important; font-weight: 500 !important; letter-spacing: 0.02em !important; fill: #7d7f87 !important; }

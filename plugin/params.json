@@ -25,7 +25,7 @@
    "name": "Models view",
    "options": [
     "list",
-    "detail", "help"
+    "detail", "help", "report"
    ],
    "default": "list",
    "automatable": false
@@ -1788,6 +1788,215 @@
   {
    "key": "said",
    "name": "Report result",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "viewreport",
+   "name": "View report",
+   "type": "trigger",
+   "momentary": true,
+   "automatable": false
+  },
+  {
+   "key": "hasreport",
+   "name": "Report saved",
+   "options": ["off", "on"],
+   "default": "off",
+   "automatable": false
+  },
+  {
+   "key": "rbar",
+   "name": "Report position",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "automatable": false
+  },
+  {
+   "key": "rdrag",
+   "name": "Scroll report",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "automatable": false
+  },
+  {
+   "key": "rtap_1",
+   "name": "Touch report 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "automatable": false
+  },
+  {
+   "key": "rtap_2",
+   "name": "Touch report 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "automatable": false
+  },
+  {
+   "key": "rtap_3",
+   "name": "Touch report 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "automatable": false
+  },
+  {
+   "key": "rtap_4",
+   "name": "Touch report 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "automatable": false
+  },
+  {
+   "key": "rline_1",
+   "name": "Report line 1",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_2",
+   "name": "Report line 2",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_3",
+   "name": "Report line 3",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_4",
+   "name": "Report line 4",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_5",
+   "name": "Report line 5",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_6",
+   "name": "Report line 6",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_7",
+   "name": "Report line 7",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_8",
+   "name": "Report line 8",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_9",
+   "name": "Report line 9",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_10",
+   "name": "Report line 10",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_11",
+   "name": "Report line 11",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_12",
+   "name": "Report line 12",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_13",
+   "name": "Report line 13",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_14",
+   "name": "Report line 14",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_15",
+   "name": "Report line 15",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_16",
+   "name": "Report line 16",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_17",
+   "name": "Report line 17",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_18",
+   "name": "Report line 18",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_19",
+   "name": "Report line 19",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "rline_20",
+   "name": "Report line 20",
+   "type": "readout",
+   "display": "string",
+   "automatable": false
+  },
+  {
+   "key": "saidpath",
+   "name": "Report file",
    "type": "readout",
    "display": "string",
    "automatable": false

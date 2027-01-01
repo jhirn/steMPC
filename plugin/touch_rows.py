@@ -60,7 +60,7 @@ for d in list(walk(tui)):
     d["bounds"]["bounds"] = "%d %d %d %d" % (x + (bw - w) // 2, y, w, h)
     m = d["handle remapping"]["map"]
     tap = params[int(m[0]["value"].split()[-1])]
-    m.append({"key": "Text", "value": "Parameter %d" % params.index({"m": "mdrag", "p": "pdrag", "o": "odrag"}[tap[0]])})
+    m.append({"key": "Text", "value": "Parameter %d" % params.index({"m": "mdrag", "p": "pdrag", "o": "odrag", "r": "rdrag"}[tap[0]])})
     n += 1
 path.write_text(json.dumps(tui, separators=(",", ":")))
 for f in unused:

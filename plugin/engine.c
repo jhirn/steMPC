@@ -42,7 +42,7 @@ enum { E_PHASE, E_MVIEW, E_ACT, E_AUDITION, E_MERGE, E_COUNT };
 static const char *ENUMS[E_COUNT] = {"phase", "mview", "act", "audition", "merge"};
 static const char *WORDS[E_COUNT][12] = {
     {"model", "empty", "ready", "work", "done", "saved", "error", "mready", "mwork", "dready", "dsure"},
-    {"list", "detail", "help"},
+    {"list", "detail", "help", "report"},
     {"hidden", "none", "part", "busy", "installed", "used", "sure", "loading", "failed", "help"},
     {"off", "on"},
     {"off", "merge", "unpool"},
@@ -53,7 +53,7 @@ static const char *WORDS[E_COUNT][12] = {
 /* the buttons under the models; the service knows them by number, see groups in service/shelf.go */
 static const char *GROUPS[] = {"All", "Instruments", "Vocals", "Cleanup"};
 
-enum { L_POOL, L_MODEL, L_COUNT };
+enum { L_POOL, L_MODEL, L_REPORT, L_COUNT };
 #define COLS 9
 static const struct list_def {
     const char *line, *tap, *drag, *bar, *col[COLS];
@@ -61,7 +61,10 @@ static const struct list_def {
 } LISTS[L_COUNT] = {
     {"pool", "ptap", "pdrag", "pbar", {"row", NULL, "sub", NULL, "len", "deep"}, 7},
     {"model", "mtap", "mdrag", "mbar", {NULL, "mrow", "msize", "mstems", "mlic", "mstat", NULL, NULL, "mabout"}, 5}, /* the first is the command a tap sends, the sixth and seventh are for the button */
+    {"report", "rtap", "rdrag", "rbar", {"rline"}, 20}, /* the plugin's own: the service sends none */
 };
+#define REPORT_STRIP 5 /* lines under each of the places to touch the report */
+#define REPORT_WRAP 120
 #define BAR_FRAMES 28 /* in bar.png and bar2.png: nothing, then the places of the handle */
 
 typedef struct {
@@ -114,8 +117,9 @@ typedef struct {
     clip_t *_Atomic next, *_Atomic dead;
     clip_t *cur; /* the audio thread's */
     atomic_int stop, playing, report; /* report: one was asked for */
-    int help; /* the "Not working?" page is open. It is the plugin's own, so that it works without the service */
-    char said[TXT]; /* how saving a report went */
+    int help; /* 1: the "Not working?" page is open, 2: the report. They are the plugin's own, so that they work without the service */
+    char *lines; /* the report's text; its rows are in v */
+    char said[TXT], saidpath[TXT]; /* how saving a report went, and where it is when that is one place */
 } st_t;
 
 static long long now_ms(void) {
@@ -128,8 +132,10 @@ static long long now_ms(void) {
 static int row_key(const char *key, const char *name, const char **rest) {
     size_t n = strlen(name);
     if (strncmp(key, name, n) || key[n] != '_' || key[n + 1] < '1' || key[n + 1] > '9') return -1;
-    *rest = key + n + 2;
-    return key[n + 1] - '1';
+    int i = 0;
+    for (key += n + 1; *key >= '0' && *key <= '9' && i < 100; key++) i = i * 10 + *key - '0';
+    *rest = key;
+    return i - 1;
 }
 
 static float max_top(const st_t *s, int l) { return s->v.n[l] > LISTS[l].rows ? (float)(s->v.n[l] - LISTS[l].rows) : 0; }
@@ -171,7 +177,9 @@ static int start_service(void) { /* or why it can't: an errno */
 }
 
 /* saves a report, and says where */
-static void save_report(char *said, int n) {
+static void save_report(char *said, int n, char *path, int pn) {
+    char out[1024];
+    int got = 0, r;
     char dir[512] = "";
     int p[2];
     pid_t pid;
@@ -189,9 +197,14 @@ static void save_report(char *said, int n) {
     posix_spawn_file_actions_destroy(&fa);
     close(p[1]);
     if (!bad) {
-        ssize_t got = read(p[0], said, n - 1); /* one line, at the end */
-        if (got > 0) said[got] = 0, said[strcspn(said, "\n")] = 0;
-        else strcpy(said, "The report couldn't be saved");
+        while (got < (int)sizeof out - 1 && (r = read(p[0], out + got, sizeof out - 1 - got)) > 0) got += r;
+        out[got] = 0;
+        char *end = strchr(out, '\n'); /* what to say, and the path */
+        if (end) {
+            *end++ = 0;
+            snprintf(said, n, "%s", out);
+            snprintf(path, pn, "%.*s", (int)strcspn(end, "\n"), end);
+        }
         waitpid(pid, NULL, 0);
     }
     close(p[0]);
@@ -306,6 +319,8 @@ static void show_view(st_t *s, view_t *v) {
     char shown[TXT];
     strcpy(shown, s->v.show);
     if (v->group != s->v.group) s->top[L_MODEL] = 0;
+    v->row[L_REPORT] = s->v.row[L_REPORT], v->n[L_REPORT] = s->v.n[L_REPORT]; /* not the service's */
+    s->v.row[L_REPORT] = NULL;
     free_view(&s->v);
     s->v = *v;
     for (int l = 0; l < L_COUNT; l++) scroll_to(s, l, s->top[l]);
@@ -356,9 +371,60 @@ static void coast(st_t *s, long long now, long long ms) {
     pthread_mutex_unlock(&s->mu);
 }
 
-static void say(st_t *s, const char *t) {
+static void say(st_t *s, const char *t, const char *path) {
     pthread_mutex_lock(&s->mu);
     snprintf(s->said, sizeof s->said, "%s", t);
+    snprintf(s->saidpath, sizeof s->saidpath, "%s", path);
+    s->rev++;
+    pthread_mutex_unlock(&s->mu);
+}
+
+/* reads the saved report into rows that fit the screen: long lines are cut up, and runs of spaces are shortened */
+static void load_report(st_t *s, const char *path) {
+    enum { MOST = 200000 };
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char *in = malloc(MOST + 1), *out = malloc(3 * MOST + 2), *o = out;
+    int n = in ? (int)fread(in, 1, MOST, f) : 0, count = 0, room = 0;
+    row_t *rows = NULL;
+    fclose(f);
+    if (out && n > 0) {
+        in[n] = 0;
+        for (char *l = in, *next; l; l = next) {
+            if ((next = strchr(l, '\n'))) *next++ = 0;
+            if (!next && !*l) break;
+            do {
+                if (count == room) {
+                    row_t *more = realloc(rows, (room += 256) * sizeof *rows);
+                    if (!more) goto done;
+                    rows = more;
+                }
+                rows[count] = (row_t){0};
+                rows[count++].cell[0] = o;
+                int w = 0;
+                for (; *l && (w < REPORT_WRAP || (*l & 0xC0) == 0x80); l++) {
+                    if (w > 1 && *l == ' ' && o[-1] == ' ' && o[-2] == ' ') continue;
+                    *o++ = *l == '\t' ? ' ' : *l;
+                    w++;
+                }
+                if (*l) { /* between words, if there is a space not too far back */
+                    int back = 0;
+                    while (back < 40 && back < w - 1 && o[-1 - back] != ' ') back++;
+                    if (back < 40 && back < w - 1) o -= back, l -= back;
+                }
+                *o++ = 0;
+            } while (*l);
+        }
+    }
+done:
+    free(in);
+    if (!count) {
+        free(out), free(rows);
+        return;
+    }
+    pthread_mutex_lock(&s->mu);
+    free(s->v.row[L_REPORT]), free(s->lines);
+    s->v.row[L_REPORT] = rows, s->v.n[L_REPORT] = count, s->lines = out, s->top[L_REPORT] = 0;
     s->rev++;
     pthread_mutex_unlock(&s->mu);
 }
@@ -384,12 +450,13 @@ static void *worker(void *p) {
         }
         int report = atomic_load(&s->report);
         if (report == 1) { /* say so first, it can take a few seconds */
-            say(s, "Saving");
+            say(s, "Saving", "");
             atomic_store(&s->report, 2);
         } else if (report == 2) {
-            char said[TXT];
-            save_report(said, sizeof said);
-            say(s, said);
+            char said[TXT], path[512] = "";
+            save_report(said, sizeof said, path, sizeof path);
+            if (*path) load_report(s, path);
+            say(s, said, !strcmp(said, "Report saved to") && !strncmp(path, "/media/", 7) ? path + 7 : ""); /* as the MPC and a computer show it */
             atomic_store(&s->report, 0);
         }
         char *b = read_state();
@@ -461,6 +528,7 @@ static void destroy(void *i) {
     free(atomic_load(&s->dead));
     free(s->cur);
     free_view(&s->v);
+    free(s->lines);
     pthread_mutex_destroy(&s->mu);
     free(s);
 }
@@ -469,7 +537,7 @@ static void midi(void *i, const uint8_t *m, int n) { (void)i, (void)m, (void)n; 
 
 /* buttons that send their own name */
 static const char *PLAIN[] = {"start", "cancel", "download", "use", "remove", "keep", "delete", "back"};
-static const char *TAPPED[] = {"addpool", "report", "help", "helpback"};
+static const char *TAPPED[] = {"addpool", "report", "help", "helpback", "viewreport"};
 
 static void tap(st_t *s, int l, int row, int side) {
     long long now = now_ms();
@@ -531,9 +599,9 @@ static void set_param(void *inst, const char *key, const char *val) {
     left_models(s, key);
     for (int l = 0; l < L_COUNT; l++) {
         int i = row_key(key, LISTS[l].tap, &rest);
-        if (i >= 0) tap(s, l, i, 0);
+        if (i >= 0) tap(s, l, l == L_REPORT ? -1 : i, 0); /* nothing to pick in a report */
         else if ((i = row_key(key, l == L_POOL ? "pfold" : "mget", &rest)) >= 0) tap(s, l, i, 1);
-        else if (!strcmp(key, LISTS[l].drag)) drag(s, l, (v - 0.5f) * DRAG_ROWS);
+        else if (!strcmp(key, LISTS[l].drag)) drag(s, l, (v - 0.5f) * DRAG_ROWS * (l == L_REPORT ? REPORT_STRIP : 1));
         else continue;
         return;
     }
@@ -556,9 +624,14 @@ static void set_param(void *inst, const char *key, const char *val) {
     int help = !strcmp(key, "help");
     if (help || !strcmp(key, "helpback")) {
         pthread_mutex_lock(&s->mu);
-        s->help = help;
+        s->help = help ? 1 : s->help - (s->help > 0);
+        if (!s->help || help) *s->said = *s->saidpath = 0;
+        s->rev++;
         pthread_mutex_unlock(&s->mu);
-        say(s, "");
+    } else if (!strcmp(key, "viewreport")) {
+        pthread_mutex_lock(&s->mu);
+        if (s->v.n[L_REPORT]) s->help = 2, s->top[L_REPORT] = 0, s->rev++;
+        pthread_mutex_unlock(&s->mu);
     } else if (!strcmp(key, "report")) atomic_store(&s->report, 1);
     else if (!strcmp(key, "addpool")) send_cmd(s, "pool");
     else for (i = 0; i < COUNT(PLAIN); i++) if (!strcmp(key, PLAIN[i])) send_cmd(s, key);
@@ -594,8 +667,10 @@ static int get_param(void *inst, const char *key, char *b, int n) {
         if (!strcmp(key, "del_1_on")) r = snprintf(b, n, "%d", v->e[E_MERGE] == 2);
         if (!strcmp(key, "aud_1_on")) r = snprintf(b, n, "%d", v->e[E_AUDITION]);
         for (i = 0; i < T_COUNT; i++) if (!strcmp(key, TEXTS[i])) t = v->text[i];
-        for (i = 0; i < E_COUNT; i++) if (!strcmp(key, ENUMS[i])) r = snprintf(b, n, "%d", !s->help ? v->e[i] : i == E_MVIEW ? 2 : i == E_ACT ? 9 : v->e[i]);
+        for (i = 0; i < E_COUNT; i++) if (!strcmp(key, ENUMS[i])) r = snprintf(b, n, "%d", !s->help ? v->e[i] : i == E_MVIEW ? s->help + 1 : i == E_ACT ? 9 : v->e[i]);
         if (!strcmp(key, "said")) t = s->said;
+        if (!strcmp(key, "hasreport")) r = snprintf(b, n, "%d", s->help == 1 && v->n[L_REPORT] > 0);
+        if (!strcmp(key, "saidpath")) t = s->saidpath;
         for (i = 0; i < COUNT(PLAIN); i++) if (!strcmp(key, PLAIN[i])) r = snprintf(b, n, "0");
         for (i = 0; i < COUNT(TAPPED); i++) if (!strcmp(key, TAPPED[i])) r = snprintf(b, n, "0");
         if ((i = row_key(key, "group", &rest)) >= 0 && i < COUNT(GROUPS)) {

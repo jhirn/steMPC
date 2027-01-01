@@ -1,5 +1,5 @@
 /* What SAVE REPORT on the "Not working?" page runs: a text file with what's needed to help someone. $1 is the plugin's folder. It has to work when the service
- * doesn't start and when files are missing, so it is in the plugin itself. It prints where the report went.
+ * doesn't start and when files are missing, so it is in the plugin itself. It prints how it went, and the file's path.
  * MPC.settings also holds passwords: only the lines named here are taken from it. Nothing in it may say whose MPC it is: the names of
  * drives, samples and projects are taken out at the end, and the MPC's network name, network drives and command lines are never in it. */
 static const char REPORT[] =
@@ -31,11 +31,12 @@ static const char REPORT[] =
     "s#(/Samples/steMPC/)[^\":]*#\\1a folder#g\n"
     "END\n"
     "sed -E -f $T.sed $T.in >$T || exit 1\n"
-    "n=0; seen=0; w=\n"
+    "n=0; seen=0; p=\n"
     "for d in /media/*; do\n" /* each drive that is plugged in; the partitions of a Gen1 MPC are there too */
     "  case ${d##*/} in az01-*|acvs-*) continue ;; esac\n"
     "  grep -qF \" $(echo \"$d\" | sed 's/ /\\\\040/g') \" /proc/mounts || continue\n"
-    "  seen=1; cp $T \"$d/steMPC report.txt\" 2>/dev/null && n=$((n+1)) && w=${d##*/}\n"
+    "  seen=1; cp $T \"$d/steMPC report.txt\" 2>/dev/null && n=$((n+1)) && p=$d\n"
     "done; sync\n"
     /* not on the internal drive: it's hard to get a file off that */
-    "case $seen$n in 00) echo 'Plug in a USB drive first' ;; 10) echo \"The report couldn't be saved\" ;; 11) echo \"Report saved to $w/steMPC report.txt\" ;; *) echo \"steMPC report.txt saved to $n drives\" ;; esac\n";
+    "case $seen$n in 00) echo 'Plug in a USB drive first' ;; 10) echo \"The report couldn't be saved\" ;; 11) echo \"Report saved to\" ;; *) echo \"steMPC report.txt saved to $n drives\" ;; esac\n"
+    "[ $n = 0 ] || echo \"$p/steMPC report.txt\"\n"; /* to show, and to open */

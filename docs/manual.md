@@ -142,7 +142,8 @@ wrong:
 
 1. Plug a USB drive or SD card into the MPC.
 2. Open steMPC, go to **MODELS**, tap the **?** and press **SAVE REPORT**. This works even when steMPC itself doesn't start.
-3. When it says "Report saved", plug the drive into your computer. The file is called `steMPC report.txt` and isn't in a folder.
+3. When it says "Report saved", tap **View report** under it if you want to read it first. Then plug the drive into your
+   computer. The file is called `steMPC report.txt` and isn't in a folder.
 4. Open a [new issue](https://github.com/jhirn/steMPC/issues/new), write what you did and what happened, and drag the file into the text box. You need a free
    GitHub account for that. If you don't have one, send me the file wherever we're already talking.
 
@@ -150,7 +151,7 @@ It has your MPC model and MPC OS version, steMPC's version and files, the file n
 three Enhancements settings steMPC needs, and steMPC's logs.
 
 It doesn't have audio, passwords, network details or any other settings. The names of your drives, samples and projects are taken out. If you added
-[your own models](own-models.md), their file names are in it. It's a plain text file, so you can read it before you post it. Nothing is sent by itself.
+[your own models](own-models.md), their file names are in it. It's a plain text file. Nothing is sent by itself.
 
 ## Uninstall
 
