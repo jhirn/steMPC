@@ -30,6 +30,9 @@ type model struct {
 	Rest, About, Licence          string
 	Group                         string // instruments, vocals or cleanup
 	Old                           bool   // no longer offered; listed only where it is installed
+	own                           bool   // a file the user put there (own.go)
+	raw                           bool   // and its weights still have to be converted
+	bad                           string // or why it can't be used
 }
 
 //go:embed catalog.json

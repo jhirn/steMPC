@@ -259,7 +259,7 @@ func (s *service) command(c string) {
 			}
 			s.look = arg
 		}
-		if m := s.looked(); m.Size > 0 && !s.has(m) {
+		if m := s.looked(); m.Size > 0 && !m.own && !s.has(m) {
 			s.dlBusy, s.sure, s.dlText, s.dlProg = true, false, "Connecting", 0
 			s.background(s.doDownload)
 		}

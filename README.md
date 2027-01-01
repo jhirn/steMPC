@@ -17,6 +17,7 @@
   - (Roadmap) [Take drum loops apart](docs/roadmap.md#drum-splitting) into kick, snare, cymbals and more
 - [Merge stems](docs/manual.md#merging-stems) back together, like everything except the drums
 - [Remove samples](docs/manual.md#removing-samples) from the pool without touching their files
+- [Add your own models](docs/own-models.md) on Gen2
 - More models for vocals, reverb and noise, right in the plugin
 - Runs on Gen2 and Gen1, tested on the MPC Live III and MPC One+ with MPC OS 3.11
   - Gen1 is a lot slower: a 15-second sample takes a little over 3 minutes with 6 stems. [Read this first](docs/gen1.md)

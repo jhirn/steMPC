@@ -30,6 +30,7 @@ type ggufInfo struct {
 	stems   int
 	tensors []ggufTensor
 	data    int64
+	size    int64 // how long the whole file has to be
 }
 
 type ggufReader struct {
@@ -123,6 +124,11 @@ func readGGUF(r io.Reader) (m ggufInfo, err error) {
 		if t.kind != ggmlF32 && t.kind != ggmlF16 && t.kind != ggmlBF16 && t.kind != ggmlI32 {
 			return m, errors.New("this version is too compressed: pick the FP16 or BF16 file")
 		}
+		each := int64(2)
+		if t.kind == ggmlF32 || t.kind == ggmlI32 {
+			each = 4
+		}
+		m.size = max(m.size, m.data+t.off+t.n*each)
 	}
 	return m, nil
 }

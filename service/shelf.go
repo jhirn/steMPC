@@ -14,8 +14,9 @@ import (
 
 type shelf struct {
 	models []model
-	used   string // ids: the one that splits
-	look   string // and the one whose details were opened
+	owned  []model // the user's own among them
+	used   string  // ids: the one that splits
+	look   string  // and the one whose details were opened
 	open   bool
 	group  int       // of groups: which models are listed
 	snap   *snapshot // while publish runs
@@ -224,13 +225,18 @@ func (s *service) lookAt(id string) {
 }
 
 func (s *service) useModel(m model) {
-	if !s.has(m) {
+	if !s.has(m) || m.bad != "" {
+		return
+	}
+	if m.raw {
+		s.look, s.dlBusy, s.sure, s.dlText, s.dlProg = m.ID, true, false, "Converting it for this MPC", 0
+		s.background(s.doConvert)
 		return
 	}
 	if m.ID != s.used {
 		s.used = m.ID
 	}
-	writeAtomic(filepath.Join(s.modelDir(), "in-use"), s.used)
+	s.keepChoice()
 	if s.phase == "model" {
 		s.settle()
 	}
@@ -249,11 +255,19 @@ func (s *service) discard(what string) {
 	}
 	s.sure = false
 	p := m.path(s.home(m))
-	for _, p := range []string{p, p + ".part", p + ".gen1", p + ".new"} {
+	l := []string{p, p + ".part", p + ".gen1", p + ".new"}
+	if m.own {
+		l = append(l, namesFile(p))
+	}
+	for _, p := range l {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			s.dlText = err.Error()
 			return
 		}
+	}
+	if m.own {
+		s.open = false
+		s.findOwn()
 	}
 	if m.ID == s.used {
 		s.pickInstalled()
@@ -262,9 +276,9 @@ func (s *service) discard(what string) {
 
 // pickInstalled falls back to a model that is there when the one in use isn't.
 func (s *service) pickInstalled() {
-	if !s.has(s.model()) {
+	if !s.ready(s.model()) {
 		for _, m := range s.models {
-			if s.has(m) {
+			if s.ready(m) {
 				s.used = m.ID
 				break
 			}
@@ -277,24 +291,42 @@ func (s *service) pickInstalled() {
 
 func (s *service) loadModels() {
 	s.loadSettings()
+	s.findOwn()
 	s.chosen()
 	s.look = s.used
 	s.had = s.shelves()
+}
+
+func (s *service) keepChoice() {
+	what := s.used
+	if m := s.model(); m.own { // by its file's name: its id is another one after a change
+		what = "own:" + m.Local
+	}
+	writeAtomic(filepath.Join(s.modelDir(), "in-use"), what)
 }
 
 // chosen goes back to the model the user picked, or to another one that is here.
 func (s *service) chosen() {
 	b, _ := os.ReadFile(filepath.Join(s.modelDir(), "in-use"))
 	s.used = string(b)
+	for _, m := range s.owned {
+		if "own:"+m.Local == s.used {
+			s.used = m.ID
+		}
+	}
 	s.used = s.model().ID // nothing chosen yet, or something that is no longer listed: the default
 	s.pickInstalled()
 }
 
-// checkDrives looks for models again when a drive was plugged in or pulled out.
+// checkDrives looks for models again when a drive was plugged in or pulled out, or the user put one there.
 func (s *service) checkDrives() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if now := s.shelves(); s.cancel == nil && !slices.Equal(now, s.had) {
+	if s.cancel != nil {
+		return
+	}
+	now := s.shelves()
+	if s.findOwn() || !slices.Equal(now, s.had) {
 		s.had = now
 		s.chosen()
 		s.publish()
@@ -359,12 +391,14 @@ func (s *service) action(m model) string {
 // button is what the list says about a model, what a touch there does, and how it looks: 1 selected, 2 and 3 buttons, 4 busy.
 func (s *service) button(m model) (text, does string, look int) {
 	switch {
+	case m.bad != "":
+		return "Can't use", "", 0
+	case s.dlBusy && m.ID == s.look:
+		return fmt.Sprintf("%.0f%%", s.dlProg*100), "", 4
 	case s.has(m) && m.ID == s.used:
 		return "Selected", "", 1
 	case s.has(m):
 		return "Select", "use " + m.ID, 2
-	case s.dlBusy && m.ID == s.look:
-		return fmt.Sprintf("%.0f%%", s.dlProg*100), "", 4
 	case s.dlText != "" && m.ID == s.look:
 		return "Try again", "get " + m.ID, 3
 	case s.broken(m):
@@ -378,6 +412,8 @@ func (m model) terms() (short, note string) {
 	switch {
 	case strings.HasPrefix(m.Licence, "non-commercial"):
 		return "Non-commercial", "Not for music you sell"
+	case m.own:
+		return "Unknown", "You added this one: check with whoever made it"
 	case m.Licence == "none stated":
 		return "None stated", "Ask the author before you release music made with it"
 	}
@@ -412,6 +448,9 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 		if act == "none" && m.Eight > 0 {
 			text = "Needs " + mb(m.room()) + " free"
 		}
+		if act == "installed" {
+			text = m.bad
+		}
 	}
 	put("dltext", text)
 	put("dlprogress", fmt.Sprintf("%.3f", s.dlProg))
@@ -439,13 +478,20 @@ func (s *service) putModels(put func(k, v string), o *strings.Builder) {
 		by = "Unknown"
 	}
 	put("dby", by)
-	put("dlink", "huggingface.co/"+m.Repo)
+	link := "huggingface.co/" + m.Repo
+	if m.own {
+		link = "None"
+	}
+	put("dlink", link)
 
 	put("group", fmt.Sprint(s.group+1))
 	for _, m := range s.listed() {
 		size, stems := "", ""
 		if m.Size > 0 {
-			size, stems = mb(s.size(m)), fmt.Sprint(len(m.names()))
+			size = mb(s.size(m))
+			if m.bad == "" {
+				stems = fmt.Sprint(len(m.names()))
+			}
 			if s.size(m) != m.kept() { // the download, and what is kept of it
 				size = strings.TrimSuffix(size, " MB") + "/" + mb(m.kept())
 			}

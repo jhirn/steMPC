@@ -5,6 +5,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 
 ## [Unreleased]
 
+### Added
+
+- You can add your own models on Gen2: copy a file to the MPC and it shows up in MODELS. [How to do it](https://github.com/jhirn/steMPC/blob/main/docs/own-models.md).
+
+### Fixed
+
+- A new recording can be split without saving the project first.
+- Samples you edited in MPC are split the way they are now. When steMPC can't tell, it asks you to save the project first.
+
 ## [0.3.0] - 2026-12-29
 
 **steMPC now runs on Gen1 MPCs, and that's thanks to @anthonytheinventor.** They wrote a new engine from scratch for the older processor, over 6 times as fast there as the one Gen2 uses, got every model we offer running on it in a fraction of the memory, and tested it on their own MPC One+. All of it came as [one pull request](https://github.com/jhirn/steMPC/pull/1). Thank you!
